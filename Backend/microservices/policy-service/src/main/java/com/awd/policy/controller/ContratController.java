@@ -1,0 +1,108 @@
+package com.awd.policy.controller;
+
+import com.awd.policy.dto.ContratRequest;
+import com.awd.policy.dto.ContratResponse;
+import com.awd.policy.dto.StatutRequest;
+import com.awd.policy.entity.StatutContrat;
+import com.awd.policy.service.ContratService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import java.net.URI;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/contrats")
+@Tag(name = "Contrats", description = "Souscription et cycle de vie des contrats")
+public class ContratController {
+
+    private final ContratService contratService;
+
+    public ContratController(ContratService contratService) {
+        this.contratService = contratService;
+    }
+
+    @GetMapping
+    @Operation(summary = "Lister les contrats", description = "Filtres optionnels : idAssure et statut.")
+    @ApiResponse(responseCode = "200", description = "Liste des contrats")
+    public List<ContratResponse> search(
+            @Parameter(description = "Identifiant Keycloak de l'assure", example = "a1b2c3d4-assure-01")
+            @RequestParam(required = false) String idAssure,
+            @Parameter(description = "Statut du contrat", example = "ACTIF")
+            @RequestParam(required = false) StatutContrat statut) {
+        return contratService.search(idAssure, statut);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Consulter un contrat par son id")
+    @ApiResponse(responseCode = "200", description = "Contrat trouve")
+    @ApiResponse(responseCode = "404", description = "Contrat introuvable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public ContratResponse findById(@Parameter(description = "Id du contrat", example = "1") @PathVariable Long id) {
+        return contratService.findById(id);
+    }
+
+    @PostMapping
+    @Operation(summary = "Souscrire un contrat", description = "Le contrat est cree en BROUILLON ; la prime vient de la formule.")
+    @ApiResponse(responseCode = "201", description = "Contrat cree")
+    @ApiResponse(responseCode = "400", description = "Donnees invalides",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Formule introuvable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public ResponseEntity<ContratResponse> create(@Valid @RequestBody ContratRequest request) {
+        ContratResponse created = contratService.create(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}").buildAndExpand(created.id()).toUri();
+        return ResponseEntity.created(location).body(created);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Modifier un contrat", description = "Refuse (409) si le contrat est RESILIE.")
+    @ApiResponse(responseCode = "200", description = "Contrat modifie")
+    @ApiResponse(responseCode = "400", description = "Donnees invalides",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Contrat ou formule introuvable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Contrat resilie",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public ContratResponse update(@Parameter(description = "Id du contrat", example = "1") @PathVariable Long id,
+                                  @Valid @RequestBody ContratRequest request) {
+        return contratService.update(id, request);
+    }
+
+    @PatchMapping("/{id}/statut")
+    @Operation(summary = "Changer le statut d'un contrat",
+            description = "BROUILLON -> ACTIF/RESILIE, ACTIF -> SUSPENDU/RESILIE, SUSPENDU -> ACTIF/RESILIE.")
+    @ApiResponse(responseCode = "200", description = "Statut modifie")
+    @ApiResponse(responseCode = "400", description = "Statut invalide",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Contrat introuvable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Transition interdite",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public ContratResponse changerStatut(@Parameter(description = "Id du contrat", example = "1") @PathVariable Long id,
+                                         @Valid @RequestBody StatutRequest request) {
+        return contratService.changerStatut(id, request.statut());
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Supprimer un contrat", description = "Possible seulement en BROUILLON.")
+    @ApiResponse(responseCode = "204", description = "Contrat supprime")
+    @ApiResponse(responseCode = "404", description = "Contrat introuvable",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Contrat deja actif ou resilie",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    public ResponseEntity<Void> delete(@Parameter(description = "Id du contrat", example = "1") @PathVariable Long id) {
+        contratService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+}
