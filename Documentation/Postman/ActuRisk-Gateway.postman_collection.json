@@ -150,17 +150,18 @@
       }
     },
     {
-      "name": "policy-service - CRUD",
+      "name": "claim-service - CRUD (via gateway)",
       "item": [
         {
-          "name": "Creer une formule",
+          "name": "POST - declarer un sinistre",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statut 201\", function () { pm.response.to.have.status(201); });"
+                  "pm.test(\"Statut 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"claimId\", pm.response.json().id);"
                 ]
               }
             }
@@ -174,23 +175,23 @@
               }
             ],
             "url": {
-              "raw": "{{gateway}}/api/formules",
+              "raw": "{{gateway}}/api/claims",
               "host": [
                 "{{gateway}}"
               ],
               "path": [
                 "api",
-                "formules"
+                "claims"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nom\": \"Confort\",\n  \"primeDeBase\": 45.0,\n  \"description\": \"Formule intermediaire avec optique et dentaire\",\n  \"garanties\": [\n    {\n      \"typeSoin\": \"HOSPITALISATION\",\n      \"tauxCouverture\": 100,\n      \"plafondAnnuel\": 10000\n    },\n    {\n      \"typeSoin\": \"OPTIQUE\",\n      \"tauxCouverture\": 70,\n      \"plafondAnnuel\": 300\n    }\n  ]\n}"
+              "raw": "{\n  \"policyId\": 1,\n  \"incidentDate\": \"2026-11-20\",\n  \"description\": \"Consultation et soins dentaires suite a un accident\",\n  \"claimedAmount\": 450.0\n}"
             }
           }
         },
         {
-          "name": "Lister les formules",
+          "name": "GET - lister les sinistres",
           "event": [
             {
               "listen": "test",
@@ -206,19 +207,19 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{gateway}}/api/formules",
+              "raw": "{{gateway}}/api/claims",
               "host": [
                 "{{gateway}}"
               ],
               "path": [
                 "api",
-                "formules"
+                "claims"
               ]
             }
           }
         },
         {
-          "name": "Consulter la formule 1",
+          "name": "GET - lister par statut (DECLARED)",
           "event": [
             {
               "listen": "test",
@@ -234,20 +235,202 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{gateway}}/api/formules/1",
+              "raw": "{{gateway}}/api/claims?status=DECLARED",
               "host": [
                 "{{gateway}}"
               ],
               "path": [
                 "api",
-                "formules",
-                "1"
+                "claims"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "DECLARED"
+                }
               ]
             }
           }
         },
         {
-          "name": "Formule inexistante (404)",
+          "name": "GET - sinistre par id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/claims/{{claimId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT - modifier le sinistre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/claims/{{claimId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"policyId\": 1,\n  \"incidentDate\": \"2026-11-20\",\n  \"description\": \"Soins dentaires - montant corrige\",\n  \"claimedAmount\": 520.0\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH - passer en UNDER_REVIEW",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/claims/{{claimId}}/status?status=UNDER_REVIEW",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}",
+                "status"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "UNDER_REVIEW"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "PATCH - approuver le sinistre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/claims/{{claimId}}/status?status=APPROVED",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}",
+                "status"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "APPROVED"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST - donnees invalides (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.collectionVariables.set(\"claimId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/claims",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "claims"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"policyId\": -1,\n  \"description\": \"\",\n  \"claimedAmount\": 0\n}"
+            }
+          }
+        },
+        {
+          "name": "GET - id inexistant (404)",
           "event": [
             {
               "listen": "test",
@@ -263,27 +446,109 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{gateway}}/api/formules/99",
+              "raw": "{{gateway}}/api/claims/999999",
               "host": [
                 "{{gateway}}"
               ],
               "path": [
                 "api",
-                "formules",
-                "99"
+                "claims",
+                "999999"
               ]
             }
           }
         },
         {
-          "name": "Nom deja utilise (409)",
+          "name": "DELETE - supprimer le sinistre",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statut 409\", function () { pm.response.to.have.status(409); });"
+                  "pm.test(\"Statut 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/claims/{{claimId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET - apres suppression (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/claims/{{claimId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "claims",
+                "{{claimId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "claim-service - TEST timeout -> fallback (/slow)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{gateway}}/api/claims/slow",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "api",
+            "claims",
+            "slow"
+          ]
+        }
+      }
+    },
+    {
+      "name": "predictive-scoring - CRUD (via gateway)",
+      "item": [
+        {
+          "name": "POST - calculer et enregistrer un scoring",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"scoringId\", pm.response.json().id);"
                 ]
               }
             }
@@ -297,60 +562,23 @@
               }
             ],
             "url": {
-              "raw": "{{gateway}}/api/formules",
+              "raw": "{{gateway}}/api/scoring",
               "host": [
                 "{{gateway}}"
               ],
               "path": [
                 "api",
-                "formules"
+                "scoring"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nom\": \"Confort\",\n  \"primeDeBase\": 45.0,\n  \"description\": \"Formule intermediaire avec optique et dentaire\",\n  \"garanties\": [\n    {\n      \"typeSoin\": \"HOSPITALISATION\",\n      \"tauxCouverture\": 100,\n      \"plafondAnnuel\": 10000\n    },\n    {\n      \"typeSoin\": \"OPTIQUE\",\n      \"tauxCouverture\": 70,\n      \"plafondAnnuel\": 300\n    }\n  ]\n}"
+              "raw": "{\n  \"insuredId\": 1,\n  \"age\": 52,\n  \"bmi\": 27.5,\n  \"smoker\": true,\n  \"chronicDiseases\": 1,\n  \"claimsLastYear\": 2,\n  \"basePremium\": 1200.0\n}"
             }
           }
         },
         {
-          "name": "Creer un contrat",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"Statut 201\", function () { pm.response.to.have.status(201); });"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{gateway}}/api/contrats",
-              "host": [
-                "{{gateway}}"
-              ],
-              "path": [
-                "api",
-                "contrats"
-              ]
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"idAssure\": \"a1b2c3d4-assure-01\",\n  \"formuleId\": 1,\n  \"dateDebut\": \"2026-12-01\",\n  \"dateFin\": \"2027-11-30\"\n}"
-            }
-          }
-        },
-        {
-          "name": "Lister les contrats d'un assure",
+          "name": "GET - lister les scorings",
           "event": [
             {
               "listen": "test",
@@ -366,25 +594,19 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{gateway}}/api/contrats?idAssure=a1b2c3d4-assure-01",
+              "raw": "{{gateway}}/api/scoring",
               "host": [
                 "{{gateway}}"
               ],
               "path": [
                 "api",
-                "contrats"
-              ],
-              "query": [
-                {
-                  "key": "idAssure",
-                  "value": "a1b2c3d4-assure-01"
-                }
+                "scoring"
               ]
             }
           }
         },
         {
-          "name": "Activer le contrat 1",
+          "name": "GET - lister par niveau (HIGH)",
           "event": [
             {
               "listen": "test",
@@ -397,7 +619,70 @@
             }
           ],
           "request": {
-            "method": "PATCH",
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/scoring?riskLevel=HIGH",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "scoring"
+              ],
+              "query": [
+                {
+                  "key": "riskLevel",
+                  "value": "HIGH"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET - scoring par id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/scoring/{{scoringId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "scoring",
+                "{{scoringId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "PUT - modifier (non fumeur, recalcul)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
             "header": [
               {
                 "key": "Content-Type",
@@ -405,32 +690,97 @@
               }
             ],
             "url": {
-              "raw": "{{gateway}}/api/contrats/1/statut",
+              "raw": "{{gateway}}/api/scoring/{{scoringId}}",
               "host": [
                 "{{gateway}}"
               ],
               "path": [
                 "api",
-                "contrats",
-                "1",
-                "statut"
+                "scoring",
+                "{{scoringId}}"
               ]
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"statut\": \"ACTIF\"\n}"
+              "raw": "{\n  \"insuredId\": 1,\n  \"age\": 52,\n  \"bmi\": 27.5,\n  \"smoker\": false,\n  \"chronicDiseases\": 1,\n  \"claimsLastYear\": 2,\n  \"basePremium\": 1200.0\n}"
             }
           }
         },
         {
-          "name": "Supprimer une formule utilisee (409)",
+          "name": "POST - donnees invalides (422)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"Statut 409\", function () { pm.response.to.have.status(409); });"
+                  "pm.test(\"Statut 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/scoring",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "scoring"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"insuredId\": -1,\n  \"age\": 200,\n  \"bmi\": 5,\n  \"smoker\": true,\n  \"chronicDiseases\": 0,\n  \"claimsLastYear\": 0,\n  \"basePremium\": 0\n}"
+            }
+          }
+        },
+        {
+          "name": "GET - id inexistant (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/scoring/000000000000000000000000",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "scoring",
+                "000000000000000000000000"
+              ]
+            }
+          }
+        },
+        {
+          "name": "DELETE - supprimer le scoring",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 204\", function () { pm.response.to.have.status(204); });"
                 ]
               }
             }
@@ -439,25 +789,80 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{gateway}}/api/formules/1",
+              "raw": "{{gateway}}/api/scoring/{{scoringId}}",
               "host": [
                 "{{gateway}}"
               ],
               "path": [
                 "api",
-                "formules",
-                "1"
+                "scoring",
+                "{{scoringId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET - apres suppression (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/scoring/{{scoringId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "scoring",
+                "{{scoringId}}"
               ]
             }
           }
         }
       ]
+    },
+    {
+      "name": "predictive-scoring - TEST timeout -> fallback (/slow)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{gateway}}/api/scoring/slow",
+          "host": [
+            "{{gateway}}"
+          ],
+          "path": [
+            "api",
+            "scoring",
+            "slow"
+          ]
+        }
+      }
     }
   ],
   "variable": [
     {
       "key": "gateway",
-      "value": "http://localhost:8090"
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "claimId",
+      "value": "1"
+    },
+    {
+      "key": "scoringId",
+      "value": ""
     }
   ]
 }
