@@ -1,10 +1,10 @@
 # 🏥 ActuRisk - Plateforme d'Assurance Santé en Microservices
-
+ 
 ## 📝 Description du Projet
 **ActuRisk** est une plateforme d'assurance santé conçue selon une architecture microservices. Face aux limites d'une architecture monolithique (couplage fort, scalabilité inefficace, blocages synchrones), le projet propose un découpage métier basé sur le Domain-Driven Design (DDD).
-
+ 
 Le système est composé de 5 microservices autonomes, chacun avec sa propre base de données, enregistrés dans Eureka et accessibles par une API Gateway unique.
-
+ 
 ## 👥 Équipe & Rôles
 **Classe / Groupe :** 4Actuariat - Groupe 7
 *   **Racha Khammassi** : Responsable `billing-service` (MS1)
@@ -12,7 +12,6 @@ Le système est composé de 5 microservices autonomes, chacun avec sa propre bas
 *   **Mariem Cherif** : Responsable `claim-service` (MS3)
 *   **Zeyneb Chouchene** : Responsable `risk-service` (MS4)
 *   **Équipe** : Développement du `predictive-scoring-service` (MS5 - Commun)
-
 ## 🏗️ Architecture Globale
 L'architecture repose sur les technologies suivantes :
 *   **API Gateway** (Spring Cloud Gateway) : point d'entrée unique et routage dynamique.
@@ -21,9 +20,8 @@ L'architecture repose sur les technologies suivantes :
 *   **Resilience4j** : Circuit Breaker et réponses de repli quand un service est indisponible.
 *   **Spring Boot Actuator** : santé et informations de chaque service.
 *   **Swagger / OpenAPI** (springdoc) : documentation des API, avec un portail unifié sur la Gateway.
-
 Prévu dans les prochaines étapes : **Keycloak** (identités, tokens JWT), **RabbitMQ** (événements asynchrones) et **Docker Compose** (déploiement).
-
+ 
 ### Découpage des Microservices
 | Microservice | Port | Base de données | Responsabilité principale |
 | :--- | :--- | :--- | :--- |
@@ -32,15 +30,15 @@ Prévu dans les prochaines étapes : **Keycloak** (identités, tokens JWT), **Ra
 | **claim-service** (MS3) | 8083 | PostgreSQL | Déclaration et instruction des sinistres. |
 | **risk-service** (MS4) | 8084 | PostgreSQL | Gestion des profils de risque des assurés. |
 | **predictive-scoring-service** (MS5) | 8085 | MongoDB | Moteur prédictif ML (FastAPI/Python) pour le calcul du score. |
-
+ 
 | Infrastructure | Port |
 | :--- | :--- |
 | **Eureka Server** | 8761 |
 | **API Gateway** | 8090 |
-
+ 
 ### Routage par la Gateway
 Toutes les requêtes passent par `http://localhost:8090`, puis la Gateway les redirige vers le bon microservice grâce à Eureka.
-
+ 
 | Chemin | Microservice |
 | :--- | :--- |
 | `/api/cotisations/**`, `/api/paiements/**` | billing-service |
@@ -48,9 +46,9 @@ Toutes les requêtes passent par `http://localhost:8090`, puis la Gateway les re
 | `/api/claims/**` | claim-service |
 | `/api/risk-profiles/**`, `/api/risk-parameters/**` | risk-service |
 | `/api/scoring/**` | predictive-scoring-service |
-
+ 
 Chaque route est protégée par un Circuit Breaker : si le microservice est arrêté, la Gateway renvoie une réponse de repli (`/fallback/{service}`) au lieu d'une erreur.
-
+ 
 ## 📂 Structure du Dépôt
 ```text
 ActuRisk-4Actuariat-g7/
@@ -70,19 +68,18 @@ ActuRisk-4Actuariat-g7/
 |   |-- Postman/                         # Collection Postman (requêtes via la Gateway)
 |-- README.md
 ```
-
+ 
 Chaque microservice possède son propre `README.md` qui détaille ses endpoints, son modèle de données et ses règles métier.
-
+ 
 ## 🚀 Lancement
 Ordre : bases de données (MySQL, PostgreSQL, MongoDB), puis Eureka, puis les microservices, puis la Gateway.
-
+ 
 1. **Eureka** : `Backend/eureka` → `mvn spring-boot:run`
 2. **Microservices Java** : dans chaque dossier de `Backend/microservices/` → `mvn spring-boot:run`
 3. **predictive-scoring-service** : `pip install -r requirements.txt` puis `uvicorn app.main:app --reload --port 8085`
 4. **Gateway** : `Backend/gateway` → `mvn spring-boot:run`
-
 Pour lancer une deuxième instance d'un service (load balancing), ajouter dans IntelliJ l'option VM `-Dserver.port=<autre port>` (exemple : `-Dserver.port=8092` pour policy-service).
-
+ 
 | URL | Rôle |
 | --- | --- |
 | http://localhost:8761 | Dashboard Eureka (les microservices et la gateway) |
@@ -90,7 +87,7 @@ Pour lancer une deuxième instance d'un service (load balancing), ajouter dans I
 | http://localhost:808X/swagger-ui.html | Swagger d'un microservice Java (8081 à 8084) |
 | http://localhost:808X/actuator/health | Santé d'un microservice Java (UP / DOWN) |
 | http://localhost:8085/health | Santé du service Python |
-
+ 
 ## 📸 Captures
 Les captures de chaque microservice sont regroupées par service dans le dossier partagé de l'équipe :
 - Dashboard Eureka avec les services enregistrés (dont deux instances d'un même service)
@@ -98,9 +95,3 @@ Les captures de chaque microservice sont regroupées par service dans le dossier
 - Réponse de repli du Circuit Breaker quand un service est arrêté, puis retour du service
 - `/actuator/health` et `/actuator/info`
 - Tests CRUD dans Swagger (succès et cas d'erreur)
-
-## 📸 Captures
-- Dashboard Eureka avec tous les services enregistrés (dont deux instances d'un même service)
-- `/actuator/health` d'un service, puis passage à DOWN dans Eureka quand sa base est arrêtée
-- Portail Swagger unifié de la Gateway
-- Réponse de repli du Circuit Breaker quand un service est arrêté
