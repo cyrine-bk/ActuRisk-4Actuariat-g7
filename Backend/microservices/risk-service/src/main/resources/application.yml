@@ -1,0 +1,63 @@
+server:
+  port: ${RISK_SERVICE_PORT:8084}
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: risk-service
+  datasource:
+    url: jdbc:postgresql://${RISK_DB_HOST:127.0.0.1}:${RISK_DB_PORT:5432}/${RISK_DB_NAME:risk_db}
+    username: ${RISK_DB_USER:postgres}
+    password: ${RISK_DB_PASSWORD:postgres}
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+      accept-float-as-int: false
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: risk-service
+    version: 1.0.0
+    description: Microservice de gestion des profils et paramètres de risque
+    team: 4Actuariat - Groupe 7
+
+risque:
+  demonstration:
+    active: ${RISK_DEMO_ENABLED:true}
+
+eureka:
+  client:
+    enabled: ${EUREKA_CLIENT_ENABLED:true}
+    register-with-eureka: true
+    fetch-registry: true
+    healthcheck:
+      enabled: true
+    service-url:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${spring.cloud.client.ip-address:localhost}:${server.port}

@@ -1,0 +1,16 @@
+spring:
+  datasource:
+    url: ${RISK_TEST_DB_URL:jdbc:h2:mem:risque;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
+    username: ${RISK_TEST_DB_USER:sa}
+    password: ${RISK_TEST_DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+risque:
+  demonstration:
+    active: true
+
+eureka:
+  client:
+    enabled: false
