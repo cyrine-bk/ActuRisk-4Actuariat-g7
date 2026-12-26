@@ -8,8 +8,7 @@ import java.time.LocalDate;
 @Schema(description = "Donnees pour creer ou modifier un contrat")
 public record ContratRequest(
 
-        @Schema(description = "Identifiant de l'assure dans Keycloak", example = "a1b2c3d4-assure-01")
-        @NotBlank(message = "idAssure is required")
+        @Schema(description = "Identifiant de l'assure dans Keycloak. Obligatoire pour un gestionnaire, ignore pour un assure", example = "a1b2c3d4-assure-01")
         @Size(max = 100, message = "idAssure must not exceed 100 characters")
         String idAssure,
 
@@ -24,4 +23,8 @@ public record ContratRequest(
         @Schema(description = "Date de fin (optionnelle)", example = "2027-11-30", type = "string", format = "date")
         LocalDate dateFin
 ) {
+
+    public ContratRequest avecIdAssure(String id) {
+        return new ContratRequest(id, formuleId, dateDebut, dateFin);
+    }
 }

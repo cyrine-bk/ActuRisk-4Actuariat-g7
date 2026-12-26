@@ -4,11 +4,13 @@ import com.awd.policy.dto.ContratRequest;
 import com.awd.policy.dto.ContratResponse;
 import com.awd.policy.entity.Contrat;
 import com.awd.policy.entity.StatutContrat;
+import com.awd.policy.event.ContratEvent;
 import com.awd.policy.exception.BadRequestException;
 import com.awd.policy.exception.ConflictException;
 import com.awd.policy.exception.ResourceNotFoundException;
 import com.awd.policy.mapper.PolicyMapper;
 import com.awd.policy.repository.ContratRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,10 +25,13 @@ public class ContratService {
 
     private final ContratRepository contratRepository;
     private final FormuleService formuleService;
+    private final ApplicationEventPublisher events;
 
-    public ContratService(ContratRepository contratRepository, FormuleService formuleService) {
+    public ContratService(ContratRepository contratRepository, FormuleService formuleService,
+                          ApplicationEventPublisher events) {
         this.contratRepository = contratRepository;
         this.formuleService = formuleService;
+        this.events = events;
     }
 
     /** Liste les contrats, filtres optionnels sur l'assure et le statut. */
@@ -43,7 +48,7 @@ public class ContratService {
 
     /** Un nouveau contrat est toujours cree en BROUILLON. */
     public ContratResponse create(ContratRequest request) {
-        verifierDates(request);
+        verifierDemande(request);
         Contrat contrat = new Contrat();
         PolicyMapper.updateEntity(contrat, request, formuleService.getFormule(request.formuleId()));
         contrat.setNumeroContrat(genererNumero());
@@ -56,7 +61,7 @@ public class ContratService {
         if (contrat.getStatut() == StatutContrat.RESILIE) {
             throw new ConflictException("Contrat " + id + " is RESILIE; it cannot be modified");
         }
-        verifierDates(request);
+        verifierDemande(request);
         PolicyMapper.updateEntity(contrat, request, formuleService.getFormule(request.formuleId()));
         return PolicyMapper.toResponse(contrat);
     }
@@ -69,7 +74,23 @@ public class ContratService {
             throw new ConflictException("Transition " + actuel + " -> " + nouveau + " is not allowed");
         }
         contrat.setStatut(nouveau);
+        if (nouveau == StatutContrat.ACTIF || nouveau == StatutContrat.RESILIE) {
+            events.publishEvent(ContratEvent.of(contrat, actuel)); // envoye a RabbitMQ par ContratProducer
+        }
         return PolicyMapper.toResponse(contrat);
+    }
+
+    /**
+     * Suspend un contrat ACTIF. Sinon ne fait rien : un message recu deux fois est sans effet.
+     * @return true si le contrat vient d'etre suspendu
+     */
+    public boolean suspendrePourImpaye(Long id) {
+        Contrat contrat = getContrat(id);
+        if (contrat.getStatut() != StatutContrat.ACTIF) {
+            return false;
+        }
+        contrat.setStatut(StatutContrat.SUSPENDU);
+        return true;
     }
 
     /** Seul un contrat en BROUILLON peut etre supprime ; sinon il faut le resilier. */
@@ -90,7 +111,10 @@ public class ContratService {
         };
     }
 
-    private void verifierDates(ContratRequest request) {
+    private void verifierDemande(ContratRequest request) {
+        if (request.idAssure() == null || request.idAssure().isBlank()) {
+            throw new BadRequestException("idAssure is required");
+        }
         if (request.dateFin() != null && !request.dateFin().isAfter(request.dateDebut())) {
             throw new BadRequestException("dateFin must be after dateDebut");
         }

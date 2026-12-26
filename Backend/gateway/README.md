@@ -15,6 +15,10 @@ API Gateway (Spring Cloud Gateway) : point d'entree unique d'ActuRisk.
 | /api/risk-profiles/**, /api/risk-parameters/** | risk-service |
 | /api/scoring/** | predictive-scoring |
 
+## Securite
+Toute route metier exige un jeton Keycloak (`Authorization: Bearer ...`), sinon 401.
+Sans jeton : `/actuator/**`, Swagger et les documentations OpenAPI. Realm : `Backend/keycloak`.
+
 ## Load balancing
 - Algorithme par defaut : observer les logs DEBUG (classe utilisee pour choisir l'instance) avec deux instances d'un meme service.
 - Algorithme Random applique uniquement a policy-service : `LoadBalancerConfig` + `PolicyLoadBalancerConfig`.
