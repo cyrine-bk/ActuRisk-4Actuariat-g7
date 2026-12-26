@@ -6,3 +6,11 @@ spring:
   cloud:
     config:
       fail-fast: true
+      retry:
+        max-attempts: 15
+  datasource:
+    username: ${RISK_DB_USER:${DB_USER:postgres}}
+    password: ${RISK_DB_PASSWORD:${DB_PASSWORD:postgres}}
+  rabbitmq:
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}

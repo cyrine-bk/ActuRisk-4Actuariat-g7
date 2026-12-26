@@ -224,8 +224,12 @@ services:
       RISK_DB_USER: ${RISK_DB_USER:-postgres}
       RISK_DB_PASSWORD: ${RISK_DB_PASSWORD:-postgres}
       RISK_DEMO_ENABLED: ${RISK_DEMO_ENABLED:-true}
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
     depends_on:
       risk-postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       config-server:
         condition: service_healthy

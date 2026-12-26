@@ -1,8 +1,6 @@
 package fr.acturisk.risque.web;
 
-import fr.acturisk.risque.service.ParametreRisqueExistantException;
-import fr.acturisk.risque.service.ProfilRisqueExistantException;
-import fr.acturisk.risque.service.RessourceIntrouvableException;
+import fr.acturisk.risque.service.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -22,6 +20,21 @@ public class GestionErreurs {
     @ExceptionHandler(RessourceIntrouvableException.class)
     ProblemDetail ressourceIntrouvable(RessourceIntrouvableException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(DonneesScoringInvalidesException.class)
+    ProblemDetail donneesScoringInvalides(DonneesScoringInvalidesException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(ServiceScoringReponseInvalideException.class)
+    ProblemDetail scoringReponseInvalide(ServiceScoringReponseInvalideException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, exception.getMessage());
+    }
+
+    @ExceptionHandler(ServiceScoringIndisponibleException.class)
+    ProblemDetail scoringIndisponible(ServiceScoringIndisponibleException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
