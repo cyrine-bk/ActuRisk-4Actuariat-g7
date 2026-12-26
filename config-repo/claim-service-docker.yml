@@ -1,0 +1,3 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${CLAIM_DB_HOST:claim-postgres}:${CLAIM_DB_PORT:5432}/${CLAIM_DB_NAME:claim_db}

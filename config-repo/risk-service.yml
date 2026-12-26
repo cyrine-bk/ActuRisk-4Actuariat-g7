@@ -1,0 +1,30 @@
+server:
+  port: ${RISK_SERVICE_PORT:8084}
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${RISK_DB_HOST:127.0.0.1}:${RISK_DB_PORT:5432}/${RISK_DB_NAME:risk_db}
+    username: ${RISK_DB_USER:postgres}
+    password: ${RISK_DB_PASSWORD:}
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+      accept-float-as-int: false
+
+eureka:
+  client:
+    enabled: ${EUREKA_CLIENT_ENABLED:true}
+  instance:
+    instance-id: ${spring.application.name}:${spring.cloud.client.ip-address:localhost}:${server.port}
+
+risque:
+  demonstration:
+    active: ${RISK_DEMO_ENABLED:true}
+
+info:
+  app:
+    name: risk-service
+    version: 1.0.0
+    description: Microservice de gestion des profils et paramètres de risque
+    team: 4Actuariat - Groupe 7

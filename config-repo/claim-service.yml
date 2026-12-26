@@ -1,0 +1,18 @@
+server:
+  port: ${CLAIM_SERVICE_PORT:8083}
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${CLAIM_DB_HOST:localhost}:${CLAIM_DB_PORT:5432}/${CLAIM_DB_NAME:claim_db}
+    username: ${CLAIM_DB_USER:postgres}
+    password: ${CLAIM_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    show-sql: true
+
+info:
+  app:
+    name: claim-service
+    version: 1.0.0
+    description: Microservice de declaration et d'instruction des sinistres
+    team: 4Actuariat - Groupe 7
