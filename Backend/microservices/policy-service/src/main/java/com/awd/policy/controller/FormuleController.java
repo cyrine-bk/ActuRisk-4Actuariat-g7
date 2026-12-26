@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -45,6 +46,7 @@ public class FormuleController {
         return formuleService.findById(id);
     }
 
+    @PreAuthorize("hasRole('ACTUAIRE')")
     @PostMapping
     @Operation(summary = "Creer une formule avec ses garanties")
     @ApiResponse(responseCode = "201", description = "Formule creee")
@@ -59,6 +61,7 @@ public class FormuleController {
         return ResponseEntity.created(location).body(created);
     }
 
+    @PreAuthorize("hasRole('ACTUAIRE')")
     @PutMapping("/{id}")
     @Operation(summary = "Modifier une formule", description = "Les garanties envoyees remplacent les anciennes.")
     @ApiResponse(responseCode = "200", description = "Formule modifiee")
@@ -73,6 +76,7 @@ public class FormuleController {
         return formuleService.update(id, request);
     }
 
+    @PreAuthorize("hasRole('ACTUAIRE')")
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer une formule", description = "Refuse (409) si des contrats utilisent cette formule.")
     @ApiResponse(responseCode = "204", description = "Formule supprimee")

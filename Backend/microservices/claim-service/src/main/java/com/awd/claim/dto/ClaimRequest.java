@@ -1,5 +1,6 @@
 package com.awd.claim.dto;
 
+import com.awd.claim.model.TypeSoin;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.*;
 
@@ -27,6 +28,10 @@ public record ClaimRequest(
         @NotNull(message = "claimedAmount est obligatoire")
         @DecimalMin(value = "0.01", message = "claimedAmount doit etre superieur a 0")
         @Schema(example = "450.00")
-        BigDecimal claimedAmount
+        BigDecimal claimedAmount,
+
+        @NotNull(message = "typeSoin est obligatoire")
+        @Schema(example = "DENTAIRE")
+        TypeSoin typeSoin
 ) {
 }

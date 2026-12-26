@@ -74,6 +74,31 @@ services:
       timeout: 5s
       retries: 10
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.1
+    command: start-dev --http-port=8180 --import-realm
+    ports:
+      - "127.0.0.1:8180:8180"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./Backend/keycloak/acturisk-realm.json:/opt/keycloak/data/import/acturisk-realm.json:ro
+
   config-server:
     build:
       context: ./Backend/config-server
@@ -140,8 +165,12 @@ services:
       POLICY_DB_NAME: ${POLICY_DB_NAME:-policy_db}
       POLICY_DB_USER: ${POLICY_DB_USER:-postgres}
       POLICY_DB_PASSWORD: ${POLICY_DB_PASSWORD:-postgres}
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
     depends_on:
       policy-postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       config-server:
         condition: service_healthy
@@ -165,8 +194,12 @@ services:
       CLAIM_DB_NAME: ${CLAIM_DB_NAME:-claim_db}
       CLAIM_DB_USER: ${CLAIM_DB_USER:-postgres}
       CLAIM_DB_PASSWORD: ${CLAIM_DB_PASSWORD:-postgres}
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
     depends_on:
       claim-postgres:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       config-server:
         condition: service_healthy
@@ -241,6 +274,8 @@ services:
         condition: service_healthy
       eureka:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8090/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
       interval: 10s

@@ -1,6 +1,8 @@
 package com.awd.gateway;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -20,6 +22,17 @@ class GatewayApplicationTests {
 
     @Test
     void contextLoads() {
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/contrats", "/api/claims", "/api/cotisations", "/api/risk-profiles", "/api/scoring"})
+    void refuseLesAppelsSansJeton(String chemin) {
+        webClient.get().uri(chemin).exchange().expectStatus().isUnauthorized();
+    }
+
+    @Test
+    void portailSwaggerAccessibleSansJeton() {
+        webClient.get().uri("/v3/api-docs/swagger-config").exchange().expectStatus().isOk();
     }
 
     @Test
