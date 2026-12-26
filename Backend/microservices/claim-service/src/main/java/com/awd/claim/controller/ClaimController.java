@@ -1,5 +1,6 @@
 package com.awd.claim.controller;
 
+import com.awd.claim.client.ContratDto;
 import com.awd.claim.dto.ClaimRequest;
 import com.awd.claim.model.Claim;
 import com.awd.claim.model.ClaimStatus;
@@ -28,11 +29,17 @@ public class ClaimController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Declarer un nouveau sinistre")
+    @Operation(summary = "Declarer un nouveau sinistre",
+            description = "Appelle policy-service (Feign) pour verifier que le contrat est ACTIF, "
+                    + "puis publie un message dans RabbitMQ (claimQueue).")
     @ApiResponse(responseCode = "201", description = "Sinistre cree (statut DECLARED)")
     @ApiResponse(responseCode = "400", description = "Donnees invalides")
-    public Claim create(@Valid @RequestBody ClaimRequest request) {
-        return service.create(request);
+    @ApiResponse(responseCode = "422", description = "Contrat introuvable ou non actif")
+    @ApiResponse(responseCode = "503", description = "policy-service indisponible (fallback)")
+    public Claim create(@Valid @RequestBody ClaimRequest request,
+                        @Parameter(hidden = true)
+                        @RequestHeader(value = "X-User-Name", defaultValue = "anonyme") String declarant) {
+        return service.create(request, declarant);
     }
 
     @GetMapping
@@ -48,6 +55,15 @@ public class ClaimController {
         return service.findById(id);
     }
 
+    @GetMapping("/{id}/contrat")
+    @Operation(summary = "Consulter le contrat rattache au sinistre",
+            description = "Communication synchrone : appel Feign a policy-service (decouvert via Eureka).")
+    @ApiResponse(responseCode = "404", description = "Sinistre introuvable")
+    @ApiResponse(responseCode = "503", description = "policy-service indisponible (fallback)")
+    public ContratDto findContrat(@PathVariable Long id) {
+        return service.findContratOf(id);
+    }
+
     @PutMapping("/{id}")
     @Operation(summary = "Modifier un sinistre")
     @ApiResponse(responseCode = "404", description = "Sinistre introuvable")
@@ -56,7 +72,8 @@ public class ClaimController {
     }
 
     @PatchMapping("/{id}/status")
-    @Operation(summary = "Instruire un sinistre : changer son statut")
+    @Operation(summary = "Instruire un sinistre : changer son statut",
+            description = "Publie un message dans RabbitMQ (claimQueue).")
     @ApiResponse(responseCode = "404", description = "Sinistre introuvable")
     public Claim updateStatus(@PathVariable Long id,
                               @RequestParam ClaimStatus status,

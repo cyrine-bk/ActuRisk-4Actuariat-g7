@@ -1,0 +1,63 @@
+{
+  "realm": "ActuRiskRealm",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "clients": [
+    {
+      "clientId": "acturisk-client",
+      "name": "acturisk-client",
+      "description": "Client des tests (Postman) et du futur front : demande des jetons pour appeler la Gateway",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "acturisk-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "rootUrl": "http://localhost:8090",
+      "baseUrl": "http://localhost:8090",
+      "redirectUris": ["http://localhost:8090/*"],
+      "webOrigins": ["*"]
+    }
+  ],
+  "roles": {
+    "realm": [
+      { "name": "ASSURE", "description": "Declarer un sinistre" },
+      { "name": "GESTIONNAIRE", "description": "Instruire un sinistre : modifier, changer le statut" },
+      { "name": "ADMIN", "description": "Toutes les operations, dont la suppression" }
+    ]
+  },
+  "users": [
+    {
+      "username": "assure1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Amine",
+      "lastName": "Assure",
+      "email": "assure1@acturisk.tn",
+      "credentials": [ { "type": "password", "value": "12345", "temporary": false } ],
+      "realmRoles": [ "ASSURE" ]
+    },
+    {
+      "username": "gestionnaire1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sarra",
+      "lastName": "Gestionnaire",
+      "email": "gestionnaire1@acturisk.tn",
+      "credentials": [ { "type": "password", "value": "12345", "temporary": false } ],
+      "realmRoles": [ "GESTIONNAIRE" ]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ahmed",
+      "lastName": "Admin",
+      "email": "admin1@acturisk.tn",
+      "credentials": [ { "type": "password", "value": "12345", "temporary": false } ],
+      "realmRoles": [ "ADMIN", "GESTIONNAIRE" ]
+    }
+  ]
+}

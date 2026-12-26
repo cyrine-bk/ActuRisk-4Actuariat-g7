@@ -28,3 +28,18 @@ Arreter un microservice, renvoyer plusieurs requetes vers sa route : la gateway 
 Lancer d'abord Eureka, puis :
 
 mvn spring-boot:run
+
+## Securite Keycloak (centralisee a la gateway)
+Cours "Securiser les microservices avec Keycloak", approche A : la gateway est le resource server de
+tout le projet. Elle verifie le jeton JWT du realm `ActuRiskRealm` (Keycloak, port 8099 : signature, iss, exp)
+puis les roles du realm (`realm_access.roles`) avant de router. Les microservices ne sont pas securises un par un.
+
+- Regles : `SecurityConfig` (WebFlux Security). Public : Swagger, /fallback, /actuator, /api/claims/hello et /slow.
+  Claims : GET = jeton valide, POST = ASSURE ou ADMIN, PUT et PATCH = GESTIONNAIRE ou ADMIN, DELETE = ADMIN.
+  Toutes les autres routes : jeton valide.
+- `keycloakConverter` : transforme `realm_access.roles` en autorites `ROLE_...` (sans lui, hasRole renvoie 403).
+- Identite transmise aux services dans l'en-tete `X-User-Name` (`UserHeaderGlobalFilter`).
+- Realm importable : `Backend/keycloak/ActuRiskRealm-realm.json` : client `acturisk-client` (secret `acturisk-secret`),
+  utilisateurs assure1 (ASSURE), gestionnaire1 (GESTIONNAIRE), admin1 (ADMIN, GESTIONNAIRE), mot de passe 12345.
+- Pour securiser une autre route : ajouter un `pathMatchers(...)` dans `SecurityConfig` (la regle la plus precise d'abord).
+- Approche B du cours (chaque service verifie aussi le jeton, @PreAuthorize) : non appliquee ici.

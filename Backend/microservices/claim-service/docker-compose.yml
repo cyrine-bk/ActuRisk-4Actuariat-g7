@@ -1,0 +1,252 @@
+# ======================================================================
+# Stack Docker du claim-service (atelier Docker Compose)
+#   Infrastructure : postgres-claim, rabbitmq, keycloak, eureka-server, config-server, gateway (securisee Keycloak)
+#   Microservice   : claim-service (2 instances : 8083 et 8093)
+#   Optionnel      : policy-service + postgres-policy  ->  --profile policy
+#
+# Prerequis : mvn clean install -DskipTests   (dans ce dossier, pour generer le jar)
+# Lancement : docker compose up -d --build
+# ======================================================================
+name: acturisk-claim
+
+x-claim-env: &claim-env
+  # Le service ne garde que 2 variables : adresse du Config Server (sans "optional:") et profil
+  SPRING_CONFIG_IMPORT: configserver:http://config-server:8888
+  SPRING_PROFILES_ACTIVE: docker
+  # Secret fourni par l'environnement, jamais ecrit dans le depot de configuration
+  SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+
+x-claim-depends: &claim-depends
+  config-server:
+    condition: service_healthy
+  eureka-server:
+    condition: service_healthy
+  postgres-claim:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+
+services:
+
+  # ------------------------------------------------------------ base de donnees
+  postgres-claim:
+    image: postgres:16
+    container_name: postgres-claim
+    environment:
+      POSTGRES_DB: claim_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5433:5432"          # 5433 cote machine : evite le conflit avec un PostgreSQL local (5432)
+    volumes:
+      - claim_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d claim_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ------------------------------------------------------------ RabbitMQ
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"        # interface web : http://localhost:15672 (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  # ------------------------------------------------------------ Keycloak
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.1
+    container_name: keycloak
+    command: start-dev --http-port=8099 --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME_STRICT: "false"   # accepte les requetes venant de localhost (Postman) et des conteneurs
+    ports:
+      - "8099:8099"
+    volumes:
+      - ../../keycloak:/opt/keycloak/data/import:ro   # Backend/keycloak : realm ActuRiskRealm importe automatiquement
+
+  # ------------------------------------------------------------ Eureka
+  eureka-server:
+    build:
+      context: ../../eureka
+      dockerfile_inline: |
+        FROM maven:3.9-eclipse-temurin-17 AS build
+        WORKDIR /app
+        COPY pom.xml .
+        COPY src ./src
+        RUN --mount=type=cache,target=/root/.m2 mvn -q -DskipTests package
+        FROM eclipse-temurin:17-jre
+        WORKDIR /app
+        COPY --from=build /app/target/*.jar app.jar
+        ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+    image: ${DOCKER_USER:-acturisk}/eureka:1.0
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8761/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # ------------------------------------------------------------ Config Server
+  config-server:
+    build:
+      context: ../../config-server
+      dockerfile_inline: |
+        FROM maven:3.9-eclipse-temurin-17 AS build
+        WORKDIR /app
+        COPY pom.xml .
+        COPY src ./src
+        RUN --mount=type=cache,target=/root/.m2 mvn -q -DskipTests package
+        FROM eclipse-temurin:17-jre
+        WORKDIR /app
+        COPY --from=build /app/target/*.jar app.jar
+        ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+    image: ${DOCKER_USER:-acturisk}/config-server:1.0
+    container_name: config-server
+    environment:
+      CONFIG_NATIVE_PATH: file:/config-repo/
+    volumes:
+      - ../../config-repo:/config-repo:ro        # depot de configuration (backend native)
+    ports:
+      - "8888:8888"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8888/actuator/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # ------------------------------------------------------------ claim-service (instance 1)
+  claim-service:
+    build:
+      context: .
+    image: ${DOCKER_USER:-acturisk}/claim-service:1.0
+    container_name: claim-service-1
+    ports:
+      - "8083:8083"
+    environment: *claim-env
+    depends_on: *claim-depends
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8083/actuator/health > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # ------------------------------------------------------------ claim-service (instance 2)
+  claim-service-2:
+    build:
+      context: .
+    image: ${DOCKER_USER:-acturisk}/claim-service:1.0
+    container_name: claim-service-2
+    ports:
+      - "8093:8093"
+    environment:
+      <<: *claim-env
+      SERVER_PORT: "8093"      # variable d'environnement : plus prioritaire que le Config Server
+    depends_on: *claim-depends
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8093/actuator/health > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  # ------------------------------------------------------------ API Gateway
+  gateway:
+    build:
+      context: ../../gateway
+      dockerfile_inline: |
+        FROM maven:3.9-eclipse-temurin-17 AS build
+        WORKDIR /app
+        COPY pom.xml .
+        COPY src ./src
+        RUN --mount=type=cache,target=/root/.m2 mvn -q -DskipTests package
+        FROM eclipse-temurin:17-jre
+        WORKDIR /app
+        COPY --from=build /app/target/*.jar app.jar
+        ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+    image: ${DOCKER_USER:-acturisk}/gateway:1.0
+    container_name: gateway
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+      # Keycloak centralise : l'issuer reste localhost:8099 (champ iss du jeton), les cles publiques
+      # sont lues sur le conteneur keycloak (meme logique que l'atelier Docker Compose)
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8099/realms/ActuRiskRealm
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8099/realms/ActuRiskRealm/protocol/openid-connect/certs
+    ports:
+      - "8090:8090"          # port de la gateway du projet
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+
+  # ------------------------------------------------------------ OPTIONNEL : policy-service
+  # docker compose --profile policy up -d --build
+  postgres-policy:
+    profiles: ["policy"]
+    image: postgres:16
+    container_name: postgres-policy
+    environment:
+      POSTGRES_DB: policy_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5434:5432"
+    volumes:
+      - policy_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d policy_db"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  policy-service:
+    profiles: ["policy"]
+    build:
+      context: ../policy-service
+      dockerfile_inline: |
+        FROM maven:3.9-eclipse-temurin-17 AS build
+        WORKDIR /app
+        COPY pom.xml .
+        COPY src ./src
+        RUN --mount=type=cache,target=/root/.m2 mvn -q -DskipTests package
+        FROM eclipse-temurin:17-jre
+        WORKDIR /app
+        COPY --from=build /app/target/*.jar app.jar
+        ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+    image: ${DOCKER_USER:-acturisk}/policy-service:1.0
+    container_name: policy-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-policy:5432/policy_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres-policy:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+
+volumes:
+  claim_pgdata:
+  policy_pgdata:

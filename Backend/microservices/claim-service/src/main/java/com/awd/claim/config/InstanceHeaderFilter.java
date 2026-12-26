@@ -17,7 +17,7 @@ import java.io.IOException;
 @Component
 public class InstanceHeaderFilter extends OncePerRequestFilter {
 
-    @Value("${server.port}")
+    @Value("${server.port:8083}")
     private String port;
 
     @Override

@@ -2,27 +2,29 @@
 
 Microservice de declaration et d'instruction des sinistres.
 
-- Port : 8083
-- Base : PostgreSQL (claim_db)
+- Port : 8083 (2e instance : 8093)
+- Base : PostgreSQL (`claim_db`)
 - Nom dans Eureka : CLAIM-SERVICE
+- Configuration : Config Server (`Backend/config-repo/claim-service*.properties`)
+- Securite : Keycloak CENTRALISE a la gateway (ce service n'a aucune dependance Spring Security ; il lit l'utilisateur dans l'en-tete `X-User-Name` transmis par la gateway)
+- Communication synchrone : OpenFeign -> policy-service (contrat ACTIF obligatoire)
+- Communication asynchrone : RabbitMQ (`claimQueue` en emission, `policyQueue` en reception)
 
-| URL | Role |
+## Roles (appliques par la gateway, voir Backend/gateway/SecurityConfig)
+| Endpoint | Acces |
 | --- | --- |
-| http://localhost:8083/api/claims/hello | Test direct |
-| http://localhost:8080/api/claims/hello | Test via la gateway |
-| http://localhost:8083/swagger-ui.html | Swagger |
-| http://localhost:8083/actuator/health | Sante (UP / DOWN) |
-| http://localhost:8083/actuator/info | Informations du service |
-| http://localhost:8083/actuator/metrics | Metriques |
+| GET /api/claims, GET /api/claims/{id}, GET /api/claims/{id}/contrat | jeton valide |
+| POST /api/claims | role ASSURE ou ADMIN |
+| PUT, PATCH /{id}/status | role GESTIONNAIRE ou ADMIN |
+| DELETE /{id} | role ADMIN |
+| /hello, /slow, Swagger | public |
 
-## Prerequis
-PostgreSQL lance sur localhost:5432, utilisateur `postgres`, mot de passe `postgres`.
-Creer la base `claim_db` dans pgAdmin avant le premier lancement.
+## Ordre de lancement (poste local)
+PostgreSQL, RabbitMQ + Keycloak (`docker compose up -d rabbitmq keycloak`), Eureka, config-server,
+(policy-service), claim-service, gateway.
 
-## Lancement
-Ordre : base de donnees, Eureka, puis ce service.
+## Docker
+    mvn clean install -DskipTests
+    docker compose up -d --build
 
-mvn spring-boot:run
-
-Deuxieme instance (load balancing) : IntelliJ > Run > Edit Configurations > Copy Configuration,
-puis Modify options > Add VM options : `-Dserver.port=8093`
+Voir le guide de validation pour les commandes de test.

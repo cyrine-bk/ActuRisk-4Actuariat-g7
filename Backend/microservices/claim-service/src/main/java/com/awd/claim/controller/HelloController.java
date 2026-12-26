@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class HelloController {
 
     // Port reel de l'instance (8083, 8093...) : permet de voir quelle instance repond
-    @Value("${server.port}")
+    @Value("${server.port:8083}")
     private String port;
 
     @GetMapping("/hello")
