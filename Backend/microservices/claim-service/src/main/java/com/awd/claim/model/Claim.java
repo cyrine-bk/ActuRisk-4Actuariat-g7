@@ -21,6 +21,10 @@ public class Claim {
     @Column(nullable = false)
     private Long policyId;
 
+    /** Assure du contrat, copie depuis policy-service. Vide pour les anciens sinistres. */
+    @Column(length = 100)
+    private String idAssure;
+
     @Column(nullable = false)
     private LocalDate incidentDate;
 
@@ -36,6 +40,11 @@ public class Claim {
     @Column(precision = 12, scale = 2)
     private BigDecimal approvedAmount;
 
+    /** Vide pour les sinistres declares avant l'ajout de ce champ. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private TypeSoin typeSoin;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ClaimStatus status;
@@ -48,6 +57,9 @@ public class Claim {
 
     public Long getPolicyId() { return policyId; }
     public void setPolicyId(Long policyId) { this.policyId = policyId; }
+
+    public String getIdAssure() { return idAssure; }
+    public void setIdAssure(String idAssure) { this.idAssure = idAssure; }
 
     public LocalDate getIncidentDate() { return incidentDate; }
     public void setIncidentDate(LocalDate incidentDate) { this.incidentDate = incidentDate; }
@@ -63,6 +75,9 @@ public class Claim {
 
     public BigDecimal getApprovedAmount() { return approvedAmount; }
     public void setApprovedAmount(BigDecimal approvedAmount) { this.approvedAmount = approvedAmount; }
+
+    public TypeSoin getTypeSoin() { return typeSoin; }
+    public void setTypeSoin(TypeSoin typeSoin) { this.typeSoin = typeSoin; }
 
     public ClaimStatus getStatus() { return status; }
     public void setStatus(ClaimStatus status) { this.status = status; }

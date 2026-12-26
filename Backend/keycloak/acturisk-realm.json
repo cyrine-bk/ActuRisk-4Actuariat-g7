@@ -1,0 +1,135 @@
+{
+  "realm": "acturisk",
+  "enabled": true,
+  "sslRequired": "external",
+  "roles": {
+    "realm": [
+      {
+        "name": "ASSURE",
+        "description": "Souscrit un contrat, declare ses sinistres"
+      },
+      {
+        "name": "GESTIONNAIRE",
+        "description": "Instruit les sinistres, gere le statut des contrats"
+      },
+      {
+        "name": "ACTUAIRE",
+        "description": "Ajuste les formules et garanties"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Endpoints techniques (actuator/refresh)"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "acturisk-client",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "acturisk-dev-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [
+        "http://localhost:8090/*"
+      ],
+      "webOrigins": [
+        "+"
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "assure1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "assure1@acturisk.test",
+      "firstName": "assure1",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "assure1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ASSURE"
+      ]
+    },
+    {
+      "username": "assure2",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "assure2@acturisk.test",
+      "firstName": "assure2",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "assure2",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ASSURE"
+      ]
+    },
+    {
+      "username": "gestionnaire1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "gestionnaire1@acturisk.test",
+      "firstName": "gestionnaire1",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "gestionnaire1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "GESTIONNAIRE"
+      ]
+    },
+    {
+      "username": "actuaire1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "actuaire1@acturisk.test",
+      "firstName": "actuaire1",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "actuaire1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ACTUAIRE"
+      ]
+    },
+    {
+      "username": "admin1",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin1@acturisk.test",
+      "firstName": "admin1",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin1",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import com.awd.policy.dto.ContratRequest;
 import com.awd.policy.dto.ContratResponse;
 import com.awd.policy.dto.StatutRequest;
 import com.awd.policy.entity.StatutContrat;
+import com.awd.policy.security.Appelant;
 import com.awd.policy.service.ContratService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -14,6 +15,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -31,40 +35,53 @@ public class ContratController {
         this.contratService = contratService;
     }
 
+    @PreAuthorize("hasAnyRole('ASSURE', 'GESTIONNAIRE')")
     @GetMapping
-    @Operation(summary = "Lister les contrats", description = "Filtres optionnels : idAssure et statut.")
+    @Operation(summary = "Lister les contrats", description = "Un assure ne voit que ses contrats. Filtres optionnels : idAssure et statut.")
     @ApiResponse(responseCode = "200", description = "Liste des contrats")
     public List<ContratResponse> search(
             @Parameter(description = "Identifiant Keycloak de l'assure", example = "a1b2c3d4-assure-01")
             @RequestParam(required = false) String idAssure,
             @Parameter(description = "Statut du contrat", example = "ACTIF")
-            @RequestParam(required = false) StatutContrat statut) {
-        return contratService.search(idAssure, statut);
+            @RequestParam(required = false) StatutContrat statut,
+            Authentication auth) {
+        String impose = Appelant.idAssureImpose(auth);
+        return contratService.search(impose != null ? impose : idAssure, statut);
     }
 
+    @PreAuthorize("hasAnyRole('ASSURE', 'GESTIONNAIRE')")
     @GetMapping("/{id}")
     @Operation(summary = "Consulter un contrat par son id")
     @ApiResponse(responseCode = "200", description = "Contrat trouve")
     @ApiResponse(responseCode = "404", description = "Contrat introuvable",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    public ContratResponse findById(@Parameter(description = "Id du contrat", example = "1") @PathVariable Long id) {
-        return contratService.findById(id);
+    public ContratResponse findById(@Parameter(description = "Id du contrat", example = "1") @PathVariable Long id,
+                                    Authentication auth) {
+        ContratResponse contrat = contratService.findById(id);
+        String impose = Appelant.idAssureImpose(auth);
+        if (impose != null && !impose.equals(contrat.idAssure())) {
+            throw new AccessDeniedException("Ce contrat appartient a un autre assure");
+        }
+        return contrat;
     }
 
+    @PreAuthorize("hasAnyRole('ASSURE', 'GESTIONNAIRE')")
     @PostMapping
-    @Operation(summary = "Souscrire un contrat", description = "Le contrat est cree en BROUILLON ; la prime vient de la formule.")
+    @Operation(summary = "Souscrire un contrat", description = "Le contrat est cree en BROUILLON ; la prime vient de la formule. Pour un assure, idAssure est lu dans le jeton.")
     @ApiResponse(responseCode = "201", description = "Contrat cree")
     @ApiResponse(responseCode = "400", description = "Donnees invalides",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Formule introuvable",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-    public ResponseEntity<ContratResponse> create(@Valid @RequestBody ContratRequest request) {
-        ContratResponse created = contratService.create(request);
+    public ResponseEntity<ContratResponse> create(@Valid @RequestBody ContratRequest request, Authentication auth) {
+        String impose = Appelant.idAssureImpose(auth);
+        ContratResponse created = contratService.create(impose != null ? request.avecIdAssure(impose) : request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.id()).toUri();
         return ResponseEntity.created(location).body(created);
     }
 
+    @PreAuthorize("hasRole('GESTIONNAIRE')")
     @PutMapping("/{id}")
     @Operation(summary = "Modifier un contrat", description = "Refuse (409) si le contrat est RESILIE.")
     @ApiResponse(responseCode = "200", description = "Contrat modifie")
@@ -79,6 +96,7 @@ public class ContratController {
         return contratService.update(id, request);
     }
 
+    @PreAuthorize("hasRole('GESTIONNAIRE')")
     @PatchMapping("/{id}/statut")
     @Operation(summary = "Changer le statut d'un contrat",
             description = "BROUILLON -> ACTIF/RESILIE, ACTIF -> SUSPENDU/RESILIE, SUSPENDU -> ACTIF/RESILIE.")
@@ -94,6 +112,7 @@ public class ContratController {
         return contratService.changerStatut(id, request.statut());
     }
 
+    @PreAuthorize("hasRole('GESTIONNAIRE')")
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer un contrat", description = "Possible seulement en BROUILLON.")
     @ApiResponse(responseCode = "204", description = "Contrat supprime")
