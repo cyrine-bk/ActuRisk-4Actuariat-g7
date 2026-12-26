@@ -79,13 +79,13 @@ ActuRisk-4Actuariat-g7/
 |   |-- billing-service.yml / billing-service-docker.yml
 |   |-- policy-service.yml / policy-service-docker.yml
 |   |-- claim-service.yml / claim-service-docker.yml
-|-- Frontend/                            # Application cliente Web
+|-- Frontend/                            # Application React + Nginx (port 3000 en Docker, 5173 en dev)
 |-- Documentation/
 |   |-- Presentation/                    # Support de présentation
 |   |-- Diagrams/                        # Diagrammes UML, architecture, carte de contextes
 |   |-- Postman/                         # Collection Postman (requêtes via la Gateway + Keycloak)
 |   |-- Suivi/                           # Notes d'étapes (OpenFeign, RabbitMQ, Config Server, Keycloak, Docker)
-|-- docker-compose.yml                   # Orchestration Docker complète (15 conteneurs)
+|-- docker-compose.yml                   # Orchestration Docker complète (16 conteneurs)
 |-- README.md
 ```
 
@@ -114,9 +114,15 @@ Dans `docker-compose.yml`, `./config-repo` est monté en lecture seule (`./confi
 
 ## 🚀 Lancement
 
-### Option 1 : Avec Docker Compose (recommandé)
+Le [tableau de bord React](Frontend/README.md) fonctionne soit via Docker Compose sur **[http://localhost:3000](http://localhost:3000)** (servi par Nginx avec reverse-proxy `/api` vers la Gateway), soit en développement local sur **[http://localhost:5173](http://localhost:5173)**.
+
+### Option 1 : Avec Docker Compose (stack complète, recommandé)
 ```bash
 docker compose up -d --build
+```
+Si le volume Keycloak existait déjà avant l'ajout ou la mise à jour du client `acturisk-frontend`, exécuter une fois :
+```bash
+python3 Backend/keycloak/add-frontend.py
 ```
 Arrêt (conserve les volumes de données) :
 ```bash
@@ -124,7 +130,7 @@ docker compose down
 ```
 
 ### Option 2 : En local (sans Docker pour les apps)
-Ordre : bases de données (MySQL, PostgreSQL, MongoDB), **RabbitMQ**, **Keycloak** (`--http-port=8180`), **Config Server**, **Eureka**, les microservices, puis la **Gateway**.
+Ordre : bases de données (MySQL, PostgreSQL, MongoDB), **RabbitMQ**, **Keycloak** (`--http-port=8180`), **Config Server**, **Eureka**, les microservices, la **Gateway**, puis le **Frontend**.
 
 1. **Config Server** : `mvn -f Backend/config-server/pom.xml spring-boot:run`
 2. **Eureka** : `mvn -f Backend/eureka/pom.xml spring-boot:run`
@@ -132,10 +138,13 @@ Ordre : bases de données (MySQL, PostgreSQL, MongoDB), **RabbitMQ**, **Keycloak
    `mvn -f Backend/microservices/<service>/pom.xml spring-boot:run`
 4. **predictive-scoring-service** : `pip install -r requirements.txt` puis `uvicorn app.main:app --reload --port 8085`
 5. **Gateway** : `mvn -f Backend/gateway/pom.xml spring-boot:run`
+6. **Frontend (dev Vite)** : `cd Frontend && npm ci && npm run dev` (disponible sur `http://localhost:5173`, proxy `/api` vers `http://127.0.0.1:8090` ; `VITE_KEYCLOAK_URL` vaut `http://localhost:8180` par défaut).
 Pour lancer une deuxième instance d'un service (load balancing), ajouter `-Dserver.port=<autre port>` (exemple : `-Dserver.port=8094` pour `risk-service`).
 
 | URL | Rôle |
 | --- | --- |
+| http://localhost:3000 | Frontend React (Docker / Nginx) |
+| http://localhost:5173 | Frontend React (dev Vite local) |
 | http://localhost:8888/actuator/health | Santé du Config Server |
 | http://localhost:8761 | Dashboard Eureka (les microservices et la gateway) |
 | http://localhost:8180 | Console Keycloak (realm `acturisk`, `admin` / `admin`) |

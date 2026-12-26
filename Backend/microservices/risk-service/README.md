@@ -8,6 +8,17 @@ Microservice de gestion des profils de risque des assurés et des paramètres de
 - Stack : Java 17, Spring Boot 3.5.6, Spring Cloud 2025.0.0, Springdoc 2.8.9
 - Responsable : Zeyneb Chouchene
 
+## Identité des assurés
+
+Le service conserve une projection minimale dans `identite_assure`, créée au démarrage par Hibernate. Elle sert uniquement à l’affichage. Les contrôles de propriété et le calcul du score utilisent toujours `idAssure`.
+
+| Requête | Accès et données |
+| --- | --- |
+| `PUT /api/risk-profiles/identities/me` | ASSURE. Sans corps. Actualise uniquement la ligne du `sub` authentifié avec `given_name`, `family_name` et `preferred_username` du jeton validé. |
+| `GET /api/risk-profiles/identities/insured` | GESTIONNAIRE peut choisir les assurés synchronisés, y compris pour créer un premier profil. ACTUAIRE voit uniquement ceux qui ont un profil. |
+
+La projection est actualisée à la connexion au frontend. Un utilisateur qui ne s’est jamais connecté n’y figure pas. Elle ne suit pas automatiquement les suppressions de comptes Keycloak et ne sert jamais à autoriser une opération. Aucun accès à l’API d’administration Keycloak n’est nécessaire.
+
 ## Variables d’environnement
 
 | Variable | Valeur par défaut | Usage |

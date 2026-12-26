@@ -64,6 +64,47 @@ class RisqueIntegrationTest {
     }
 
     @Test
+    @org.springframework.transaction.annotation.Transactional
+    void identitesIssuesUniquementDuJetonEtFiltreesParRole() throws Exception {
+        String base = "/api/risk-profiles/identities";
+        String liste = base + "/insured";
+        mvc.perform(get(liste)).andExpect(status().isUnauthorized());
+        mvc.perform(get(liste).with(jeton("u1", "ASSURE"))).andExpect(status().isForbidden());
+        mvc.perform(get(liste).with(jeton("admin", "ADMIN"))).andExpect(status().isForbidden());
+        mvc.perform(put(base + "/me").with(jeton("g", "GESTIONNAIRE"))).andExpect(status().isForbidden());
+
+        var assure = jwt().jwt(j -> j.subject("u1").claim("given_name", "Ali")
+                        .claim("family_name", "Test").claim("preferred_username", "ali")
+                        .claim("email", "privé@example.invalid"))
+                .authorities(new SimpleGrantedAuthority("ROLE_ASSURE"));
+        mvc.perform(put(base + "/me").with(assure).contentType(APPLICATION_JSON)
+                        .content("{\"idAssure\":\"u2\",\"nom\":\"Autre\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(liste).with(jeton("g", "GESTIONNAIRE")))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].idAssure").value("u1"))
+                .andExpect(jsonPath("$[0].prenom").value("Ali"))
+                .andExpect(jsonPath("$[0].nom").value("Test"))
+                .andExpect(jsonPath("$[0].username").value("ali"))
+                .andExpect(jsonPath("$[0].email").doesNotExist());
+        mvc.perform(get(liste).with(jeton("a", "ACTUAIRE")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+
+        var profil = new ProfilRisque("u1");
+        profil.actualiser(LocalDate.of(1990, 1, 1), 175, 70, false, NiveauActivite.MOYEN);
+        profils.saveAndFlush(profil);
+        mvc.perform(put(base + "/me").with(jwt().jwt(j -> j.subject("u1")
+                        .claim("preferred_username", "nouveau"))
+                .authorities(new SimpleGrantedAuthority("ROLE_ASSURE"))))
+                .andExpect(status().isNoContent());
+        mvc.perform(get(liste).with(jeton("a", "ACTUAIRE")))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nom").isEmpty())
+                .andExpect(jsonPath("$[0].username").value("nouveau"));
+    }
+
+    @Test
     void exigeUnJetonEtAppliqueLesRoles() throws Exception {
         // Sans jeton -> 401
         mvc.perform(get("/api/risk-profiles")).andExpect(status().isUnauthorized());
