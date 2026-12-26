@@ -1,0 +1,48 @@
+server:
+  port: ${CLAIM_SERVICE_PORT:8083}
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${CLAIM_DB_HOST:localhost}:${CLAIM_DB_PORT:5432}/${CLAIM_DB_NAME:claim_db}
+    username: ${CLAIM_DB_USER:${DB_USER:postgres}}
+    password: ${CLAIM_DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    show-sql: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+        default-requeue-rejected: false
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 1000
+            read-timeout: 2000
+            logger-level: basic
+
+logging:
+  level:
+    com.awd.claim.client: DEBUG
+
+acturisk:
+  notification:
+    prefix: "NOTIFICATION :"
+
+management:
+  health:
+    rabbit:
+      enabled: false
+
+info:
+  app:
+    name: claim-service
+    version: 1.0.0
+    description: Microservice de declaration et d'instruction des sinistres
+    team: 4Actuariat - Groupe 7

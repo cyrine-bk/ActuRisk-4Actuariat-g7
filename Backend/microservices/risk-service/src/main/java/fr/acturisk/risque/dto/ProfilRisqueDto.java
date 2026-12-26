@@ -23,12 +23,16 @@ public record ProfilRisqueDto(
         boolean fumeur,
         @Schema(description = "Niveau d’activité physique de l’assuré", example = "MOYEN")
         NiveauActivite niveauActivite,
+        @Schema(description = "Nombre cumulé de sinistres approuvés reçus", example = "0")
+        int nombreSinistres,
+        @Schema(description = "Date du sinistre approuvé le plus récent", example = "2026-12-10")
+        LocalDate dernierSinistreDate,
         @Schema(description = "Date et heure de dernière mise à jour en UTC", example = "2026-11-28T20:30:00")
         LocalDateTime dateMiseAJour) {
     public static ProfilRisqueDto depuis(ProfilRisque profil) {
         return new ProfilRisqueDto(profil.getId(), profil.getIdAssure(), profil.getDateNaissance(),
                 profil.getTailleCm(), profil.getPoidsKg(), profil.isFumeur(), profil.getNiveauActivite(),
-                profil.getDateMiseAJour());
+                profil.getNombreSinistres(), profil.getDernierSinistreDate(), profil.getDateMiseAJour());
     }
 
     @Schema(description = "Données requises pour créer un profil de risque")

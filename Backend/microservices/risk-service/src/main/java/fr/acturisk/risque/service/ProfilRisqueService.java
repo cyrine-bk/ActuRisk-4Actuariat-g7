@@ -41,6 +41,11 @@ public class ProfilRisqueService {
     }
 
     @Transactional(readOnly = true)
+    public List<ProfilRisqueDto> listerPourAssure(String idAssure) {
+        return profils.findByIdAssure(idAssure).map(ProfilRisqueDto::depuis).stream().toList();
+    }
+
+    @Transactional(readOnly = true)
     public ProfilRisqueDto consulter(String idAssure) {
         return ProfilRisqueDto.depuis(trouver(idAssure));
     }

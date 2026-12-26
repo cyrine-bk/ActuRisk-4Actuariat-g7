@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: risk-service
+  cloud:
+    config:
+      enabled: false

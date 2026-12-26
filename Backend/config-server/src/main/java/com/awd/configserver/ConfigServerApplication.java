@@ -1,4 +1,4 @@
-package com.awd.config;
+package com.awd.configserver;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
