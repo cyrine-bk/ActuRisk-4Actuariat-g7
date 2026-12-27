@@ -26,3 +26,11 @@ mvn spring-boot:run
 
 Deuxieme instance (load balancing) : IntelliJ > Run > Edit Configurations > Copy Configuration,
 puis Modify options > Add VM options : `-Dserver.port=8091`
+
+## Configuration et securite
+- Configuration : Config Server (8888), fichiers `application.properties` et `billing-service.properties` de `Backend/config-repo`.
+  Sans Config Server, le service ne demarre pas.
+- Securite : jeton Keycloak obligatoire (realm `acturisk`, 8180), sauf sante, informations et Swagger.
+  Droits par role : `Documentation/Suivi/04-keycloak.md`.
+
+Variables : `BILLING_DB_USER` (root), `BILLING_DB_PASSWORD` (vide).
