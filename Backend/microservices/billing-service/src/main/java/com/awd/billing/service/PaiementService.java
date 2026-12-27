@@ -3,6 +3,7 @@ package com.awd.billing.service;
 import com.awd.billing.dto.PaiementRequest;
 import com.awd.billing.dto.PaiementResponse;
 import com.awd.billing.entity.*;
+import com.awd.billing.event.SinistreApprouveEvent;
 import com.awd.billing.exception.ConflictException;
 import com.awd.billing.exception.PaymentRefusedException;
 import com.awd.billing.exception.ResourceNotFoundException;
@@ -50,6 +51,24 @@ public class PaiementService {
         c.setStatut(StatutCotisation.PAYEE);
         cotisationRepository.save(c);
         return PaiementResponse.from(paiementRepository.save(p));
+    }
+
+    /** @return false si ce sinistre est deja rembourse (message recu deux fois) */
+    @Transactional
+    public boolean rembourser(SinistreApprouveEvent event) {
+        if (paiementRepository.existsByIdSinistre(event.idSinistre())) {
+            return false;
+        }
+        Paiement p = new Paiement();
+        p.setIdSinistre(event.idSinistre());
+        p.setIdAssure(event.idAssure());
+        p.setMontant(event.montant());
+        p.setSens(SensPaiement.REMBOURSEMENT);
+        p.setMoyen(MoyenPaiement.VIREMENT);
+        p.setDatePaiement(LocalDateTime.now());
+        p.setStatut(StatutPaiement.REUSSI);
+        paiementRepository.save(p);
+        return true;
     }
 
     @Transactional(readOnly = true)
