@@ -18,6 +18,18 @@ spring:
           enabled: true
           max-attempts: 3
         default-requeue-rejected: false
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 1000
+            read-timeout: 4000
+            logger-level: basic
+
+logging:
+  level:
+    com.awd.policy.client: DEBUG
 
 management:
   health:

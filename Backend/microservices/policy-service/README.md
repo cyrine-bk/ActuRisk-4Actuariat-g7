@@ -110,8 +110,8 @@ Creer la base `policy_db` dans pgAdmin avant le premier lancement.
 Les tables `formule`, `garantie` et `contrat` sont creees automatiquement (`ddl-auto=update`).
 
 ## Configuration
-Elle vient du Config Server (8888) : fichiers `application.properties` et `policy-service.properties`
-de `Backend/config-repo`. Sans Config Server, le service ne demarre pas.
+Elle vient du Config Server (8888) : fichiers `application.yml` et `policy-service.yml`
+de `config-repo`. Sans Config Server, le service ne demarre pas.
 
 ## Lancement
 Ordre : base de donnees, RabbitMQ, Eureka, config-server, puis ce service.
