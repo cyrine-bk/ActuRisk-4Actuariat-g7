@@ -7,9 +7,9 @@ Le système est composé de 5 microservices autonomes, chacun avec sa propre bas
  
 ## 👥 Équipe & Rôles
 **Classe / Groupe :** 4Actuariat - Groupe 7
-*   **Racha Khammassi** : Responsable `billing-service` (MS1)
+*   **Racha Khammassi** : Responsable `claim-service` (MS3)
 *   **Cyrine Boukhit** : Responsable `policy-service` (MS2)
-*   **Mariem Cherif** : Responsable `claim-service` (MS3)
+*   **Mariem Cherif** : Responsable `billing-service` (MS1)
 *   **Zeyneb Chouchene** : Responsable `risk-service` (MS4)
 *   **Équipe** : Développement du `predictive-scoring-service` (MS5 - Commun)
 
