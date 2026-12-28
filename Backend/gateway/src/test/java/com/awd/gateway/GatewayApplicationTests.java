@@ -11,7 +11,10 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureWebTestClient
-@TestPropertySource(locations = "file:src/main/resources/application.properties", properties = "eureka.client.enabled=false")
+@TestPropertySource(properties = {
+        "eureka.client.enabled=false",
+        "spring.cloud.config.enabled=false"
+})
 class GatewayApplicationTests {
 
     @Autowired

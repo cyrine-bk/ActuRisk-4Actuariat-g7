@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${POLICY_DB_HOST:policy-postgres}:${POLICY_DB_PORT:5432}/${POLICY_DB_NAME:policy_db}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}

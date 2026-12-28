@@ -8,6 +8,17 @@ Microservice de gestion des profils de risque des assurés et des paramètres de
 - Stack : Java 17, Spring Boot 3.5.6, Spring Cloud 2025.0.0, Springdoc 2.8.9
 - Responsable : Zeyneb Chouchene
 
+## Identité des assurés
+
+Le service conserve une projection minimale dans `identite_assure`, créée au démarrage par Hibernate. Elle sert uniquement à l’affichage. Les contrôles de propriété et le calcul du score utilisent toujours `idAssure`.
+
+| Requête | Accès et données |
+| --- | --- |
+| `PUT /api/risk-profiles/identities/me` | ASSURE. Sans corps. Actualise uniquement la ligne du `sub` authentifié avec `given_name`, `family_name` et `preferred_username` du jeton validé. |
+| `GET /api/risk-profiles/identities/insured` | GESTIONNAIRE peut choisir les assurés synchronisés, y compris pour créer un premier profil. ACTUAIRE voit uniquement ceux qui ont un profil. |
+
+La projection est actualisée à la connexion au frontend. Un utilisateur qui ne s’est jamais connecté n’y figure pas. Elle ne suit pas automatiquement les suppressions de comptes Keycloak et ne sert jamais à autoriser une opération. Aucun accès à l’API d’administration Keycloak n’est nécessaire.
+
 ## Variables d’environnement
 
 | Variable | Valeur par défaut | Usage |
@@ -65,14 +76,25 @@ Ordre recommandé : base de données PostgreSQL (`5432`), `Backend/eureka` (`876
 | `GET` | `/api/risk-profiles/hello` | `200` | Vérifie la disponibilité et le port de l’instance |
 | `GET` | `/api/risk-profiles` | `200` | Liste tous les profils de risque |
 | `POST` | `/api/risk-profiles` | `201`, `400`, `409` | Crée un profil de risque |
-| `GET` | `/api/risk-profiles/{idAssure}` | `200`, `404` | Consulte un profil de risque |
-| `PUT` | `/api/risk-profiles/{idAssure}` | `200`, `400`, `404` | Met à jour un profil de risque |
-| `DELETE` | `/api/risk-profiles/{idAssure}` | `204`, `404` | Supprime un profil de risque |
-| `GET` | `/api/risk-parameters` | `200` | Liste les paramètres de risque |
-| `POST` | `/api/risk-parameters` | `201`, `400`, `409` | Crée un paramètre de risque |
+| `GET` | `/api/risk-profiles/{idAssure}` | `200`, `403`, `404` | Consulte un profil de risque |
+| `PUT` | `/api/risk-profiles/{idAssure}` | `200`, `400`, `403`, `404` | Met à jour un profil de risque |
+| `DELETE` | `/api/risk-profiles/{idAssure}` | `204`, `403`, `404` | Supprime un profil de risque (`GESTIONNAIRE`) |
+| `POST` | `/api/risk-profiles/{idAssure}/score` | `200`, `400`, `403`, `404`, `503` | Évalue le score prédictif via `predictive-scoring` (`basePremium=500.0` par défaut en démo) |
+| `GET` | `/api/risk-parameters` | `200`, `401` | Liste les paramètres de risque |
+| `POST` | `/api/risk-parameters` | `201`, `400`, `403`, `409` | Crée un paramètre de risque (`ACTUAIRE`) |
 | `GET` | `/api/risk-parameters/{id}` | `200`, `400`, `404` | Consulte un paramètre de risque |
-| `PUT` | `/api/risk-parameters/{id}` | `200`, `400`, `404` | Modifie un paramètre de risque |
-| `DELETE` | `/api/risk-parameters/{id}` | `204`, `400`, `404` | Désactive logiquement (`actif=false`) pour préserver l’historique |
+| `PUT` | `/api/risk-parameters/{id}` | `200`, `400`, `403`, `404` | Modifie un paramètre de risque (`ACTUAIRE`) |
+| `DELETE` | `/api/risk-parameters/{id}` | `204`, `400`, `403`, `404` | Désactive logiquement (`actif=false`) (`ACTUAIRE`) |
+
+## Sécurité Keycloak & Communication Sync / Async
+
+- **Keycloak (OAuth2 Resource Server)** :
+  - `ACTUAIRE` gère les paramètres de risque (`/api/risk-parameters`) et analyse/score tous les profils.
+  - `ASSURE` accède, modifie et évalue uniquement son propre profil (`idAssure == sub` du jeton).
+  - `GESTIONNAIRE` gère tous les profils de risque.
+  - `ADMIN` accède à `/actuator/metrics` et `/actuator/refresh` (`/actuator/health` et `/actuator/info` sont publics).
+- **OpenFeign + Circuit Breaker (`scoringCB`)** : `POST /api/risk-profiles/{idAssure}/score?basePremium=500.0&chronicDiseases=0` appelle `predictive-scoring` (`POST /api/scoring`) via Eureka en utilisant `ProfilRisque.id` comme `insuredId` stable et le nombre de sinistres approuvés sur les 12 derniers mois (`sinistre_traite`) comme `claimsLastYear`. Retourne `503` (sans fabriquer de score) si `predictive-scoring` est indisponible.
+- **RabbitMQ (`acturisk.events` → `risk.sinistre-approuve`)** : consomme `sinistre.approuve` de manière idempotente (table `sinistre_traite`), met à jour `nombreSinistres` et `dernierSinistreDate` (même hors ordre chronologique). Si le profil est absent, 3 tentatives puis routage vers `risk.sinistre-approuve.dlq`.
 
 Chaque réponse sur `/api/**` inclut l’en-tête `X-Served-By: risk-service:<port>` et journalise le port dans la console.
 

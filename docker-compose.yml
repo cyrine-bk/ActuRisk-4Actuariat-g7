@@ -1,0 +1,314 @@
+services:
+  billing-mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: ${BILLING_DB_NAME:-billing_db}
+    ports:
+      - "127.0.0.1:${BILLING_DB_PORT:-3306}:3306"
+    volumes:
+      - billing_mysqldata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "--silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  policy-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POLICY_DB_NAME:-policy_db}
+      POSTGRES_USER: ${POLICY_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${POLICY_DB_PASSWORD:-postgres}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - policy_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  claim-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${CLAIM_DB_NAME:-claim_db}
+      POSTGRES_USER: ${CLAIM_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${CLAIM_DB_PASSWORD:-postgres}
+    ports:
+      - "127.0.0.1:5435:5432"
+    volumes:
+      - claim_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  risk-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${RISK_DB_NAME:-risk_db}
+      POSTGRES_USER: ${RISK_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${RISK_DB_PASSWORD:-postgres}
+    ports:
+      - "127.0.0.1:${RISK_DB_PORT:-5432}:5432"
+    volumes:
+      - risk_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  scoring-mongo:
+    image: mongo:7
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - scoring_mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.1
+    command: start-dev --http-port=8180 --import-realm
+    ports:
+      - "127.0.0.1:8180:8180"
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+    volumes:
+      - ./Backend/keycloak/acturisk-realm.json:/opt/keycloak/data/import/acturisk-realm.json:ro
+
+  config-server:
+    build:
+      context: ./Backend/config-server
+    ports:
+      - "8888:8888"
+    environment:
+      CONFIG_SERVER_PORT: 8888
+      CONFIG_REPO_LOCATION: file:/config-repo
+    volumes:
+      - ./config-repo:/config-repo:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8888/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  eureka:
+    build:
+      context: ./Backend/eureka
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8761/eureka/apps >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  billing-service:
+    build:
+      context: ./Backend/microservices/billing-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      BILLING_DB_NAME: ${BILLING_DB_NAME:-billing_db}
+      BILLING_DB_USER: ${BILLING_DB_USER:-root}
+      BILLING_DB_PASSWORD: ${BILLING_DB_PASSWORD:-}
+      EUREKA_INSTANCE_HOST: billing-service
+    depends_on:
+      billing-mysql:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  policy-service:
+    build:
+      context: ./Backend/microservices/policy-service
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      POLICY_DB_NAME: ${POLICY_DB_NAME:-policy_db}
+      POLICY_DB_USER: ${POLICY_DB_USER:-postgres}
+      POLICY_DB_PASSWORD: ${POLICY_DB_PASSWORD:-postgres}
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+    depends_on:
+      policy-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  claim-service:
+    build:
+      context: ./Backend/microservices/claim-service
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      CLAIM_DB_NAME: ${CLAIM_DB_NAME:-claim_db}
+      CLAIM_DB_USER: ${CLAIM_DB_USER:-postgres}
+      CLAIM_DB_PASSWORD: ${CLAIM_DB_PASSWORD:-postgres}
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+    depends_on:
+      claim-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  risk-service:
+    build:
+      context: ./Backend/microservices/risk-service
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      RISK_DB_NAME: ${RISK_DB_NAME:-risk_db}
+      RISK_DB_USER: ${RISK_DB_USER:-postgres}
+      RISK_DB_PASSWORD: ${RISK_DB_PASSWORD:-postgres}
+      RISK_DEMO_ENABLED: ${RISK_DEMO_ENABLED:-true}
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+    depends_on:
+      risk-postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  predictive-scoring:
+    build:
+      context: ./Backend/microservices/predictive-scoring-service
+    ports:
+      - "8085:8085"
+    environment:
+      PORT: 8085
+      MONGO_URI: mongodb://scoring-mongo:27017
+      MONGO_DB: ${MONGO_DB:-scoring_db}
+      EUREKA_SERVER: http://eureka:8761/eureka
+      EUREKA_INSTANCE_HOST: predictive-scoring
+    depends_on:
+      scoring-mongo:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8085/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  gateway:
+    build:
+      context: ./Backend/gateway
+    ports:
+      - "8090:8090"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+    depends_on:
+      config-server:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8090/actuator/health | grep -q '\"status\":\"UP\"' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  frontend:
+    build:
+      context: ./Frontend
+      args:
+        VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-http://localhost:8180}
+    ports:
+      - "3000:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  billing_mysqldata:
+  policy_pgdata:
+  claim_pgdata:
+  risk_pgdata:
+  scoring_mongodata:

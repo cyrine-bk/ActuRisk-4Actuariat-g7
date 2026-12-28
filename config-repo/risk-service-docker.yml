@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${RISK_DB_HOST:risk-postgres}:${RISK_DB_PORT:5432}/${RISK_DB_NAME:risk_db}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}

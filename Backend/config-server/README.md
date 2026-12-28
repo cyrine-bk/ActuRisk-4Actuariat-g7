@@ -1,17 +1,25 @@
 # config-server
 
-Distribue la configuration aux microservices (Spring Cloud Config).
+Serveur de configuration centralisee (Spring Cloud Config Server) d'ActuRisk.
 
-- Port : 8888 (aussi utilise par defaut par Jupyter Notebook : le fermer avant)
-- Fichiers servis : `Backend/config-repo`
+- Port : `8888`
+- Mode : `native` (depot local `config-repo/`)
+- Independant d'Eureka (demarre avant Eureka et les clients pour eviter toute dependance circulaire)
+
+## Endpoints utiles
 
 | URL | Role |
 | --- | --- |
-| http://localhost:8888/policy-service/default | Configuration locale de policy-service |
-| http://localhost:8888/claim-service/docker | Configuration de claim-service dans Docker |
-| http://localhost:8888/actuator/health | Sante |
+| `http://localhost:8888/actuator/health` | Sante du serveur de configuration |
+| `http://localhost:8888/application/default` | Proprietes partagees (profil par defaut) |
+| `http://localhost:8888/risk-service/default` | Configuration de `risk-service` (local) |
+| `http://localhost:8888/risk-service/docker` | Configuration de `risk-service` (Docker) |
+| `http://localhost:8888/gateway/default` | Routes et configuration de la Gateway |
 
 ## Lancement
-Apres Eureka, avant policy-service et claim-service :
 
-mvn spring-boot:run
+Depuis la racine du depot :
+
+```bash
+mvn -f Backend/config-server/pom.xml spring-boot:run
+```

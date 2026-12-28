@@ -1,4 +1,11 @@
+server:
+  port: 8084
+
 spring:
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+      accept-float-as-int: false
   datasource:
     url: ${RISK_TEST_DB_URL:jdbc:h2:mem:risque;MODE=PostgreSQL;DB_CLOSE_DELAY=-1}
     username: ${RISK_TEST_DB_USER:sa}
@@ -6,6 +13,35 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/acturisk
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,refresh
+  endpoint:
+    health:
+      show-details: always
+  health:
+    rabbit:
+      enabled: false
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: risk-service
+    version: 1.0.0
 
 risque:
   demonstration:
