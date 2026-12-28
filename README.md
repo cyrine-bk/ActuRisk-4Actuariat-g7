@@ -79,6 +79,7 @@ ActuRisk-4Actuariat-g7/
 |   |-- billing-service.yml / billing-service-docker.yml
 |   |-- policy-service.yml / policy-service-docker.yml
 |   |-- claim-service.yml / claim-service-docker.yml
+|   |-- predictive-scoring.yml / predictive-scoring-docker.yml
 |-- Frontend/                            # Application React + Nginx (port 3000 en Docker, 5173 en dev)
 |-- Documentation/
 |   |-- Presentation/                    # Support de présentation
@@ -90,7 +91,7 @@ ActuRisk-4Actuariat-g7/
 ```
 
 ## ⚙️ Configuration Centralisée (`config-server` & `config-repo`)
-Tous les services Java (`gateway`, `billing-service`, `policy-service`, `claim-service`, `risk-service`) récupèrent leur configuration au démarrage auprès du **Config Server** (`spring.config.import=configserver:${CONFIG_SERVER_URL:http://localhost:8888}`, avec `fail-fast=true`).
+La gateway et les cinq microservices (y compris `predictive-scoring`, en Python) récupèrent leur configuration au démarrage auprès du **Config Server** (`spring.config.import=configserver:${CONFIG_SERVER_URL:http://localhost:8888}`, avec `fail-fast=true`).
 *   **Aucune dépendance circulaire** : `config-server` ne s'enregistre pas dans Eureka et démarre indépendamment.
 *   **Secrets via variables d'environnement** : aucun mot de passe n'est écrit en dur dans `config-repo/` ; les identifiants DB et RabbitMQ restent injectés via variables d'environnement (`${..._DB_PASSWORD}`, `${RABBITMQ_PASSWORD}`).
 *   **Profil Docker (`SPRING_PROFILES_ACTIVE=docker`)** : bascule automatiquement les URLs vers les noms de services Docker (`eureka`, `keycloak`, `rabbitmq`, `risk-postgres`, `billing-mysql`, `policy-postgres`, `claim-postgres`).

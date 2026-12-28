@@ -1,0 +1,12 @@
+# Lu par le service Python (app/config.py)
+server:
+  port: 8085
+
+mongo:
+  uri: mongodb://localhost:27017
+  db: scoring_db
+
+spring:
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}

@@ -11,7 +11,7 @@ le contrat est-il actif ? quel est le taux de couverture ?
 | DTO distants | `dto/ContratDto`, `FormuleDto`, `GarantieDto` |
 | Regles metier | `service/ClaimService` |
 | Erreurs 404 / 409 / 502 / 503 | `exception/GlobalExceptionHandler` |
-| Delais et logs Feign | `Backend/config-repo/claim-service.properties` |
+| Delais et logs Feign | `config-repo/claim-service.yml` |
 | Tests | `ClaimPolicyFeignTest` |
 
 ## Demonstration

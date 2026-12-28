@@ -4,6 +4,8 @@ import socket
 
 from py_eureka_client.eureka_client import EurekaClient
 
+from app.config import EUREKA_SERVER
+
 APP_NAME = "PREDICTIVE-SCORING"
 
 
@@ -32,7 +34,7 @@ def create_eureka_client(port: int) -> EurekaClient:
     ip = os.getenv("EUREKA_INSTANCE_IP") or _resolve_ip(host)
     base_url = f"http://{host}:{port}"
     return EurekaClient(
-        eureka_server=os.getenv("EUREKA_SERVER", "http://localhost:8761/eureka"),
+        eureka_server=EUREKA_SERVER,
         app_name=APP_NAME,
         instance_host=host,
         instance_ip=ip,

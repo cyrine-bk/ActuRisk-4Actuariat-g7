@@ -37,8 +37,8 @@ PostgreSQL lance sur localhost:5432, utilisateur `postgres`, mot de passe `postg
 Creer la base `claim_db` dans pgAdmin avant le premier lancement.
 
 ## Configuration
-Elle vient du Config Server (8888) : fichiers `application.properties` et `claim-service.properties`
-de `Backend/config-repo`. Sans Config Server, le service ne demarre pas.
+Elle vient du Config Server (8888) : fichiers `application.yml` et `claim-service.yml`
+de `config-repo`. Sans Config Server, le service ne demarre pas.
 
 ## Lancement
 Ordre : base de donnees, RabbitMQ, Eureka, config-server, puis ce service.

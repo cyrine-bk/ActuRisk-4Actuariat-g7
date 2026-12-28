@@ -9,6 +9,27 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
   jpa:
     show-sql: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    listener:
+      simple:
+        retry:
+          enabled: true
+          max-attempts: 3
+        default-requeue-rejected: false
+
+# Echeancier : jours laisses pour payer, et heure de la detection des impayes (chaque jour a 6 h)
+acturisk:
+  billing:
+    delai-paiement-jours: 10
+    impayes:
+      cron: "0 0 6 * * *"
+
+management:
+  health:
+    rabbit:
+      enabled: false
 
 eureka:
   instance:

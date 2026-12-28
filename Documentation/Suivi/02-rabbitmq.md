@@ -4,10 +4,10 @@ Un service publie un evenement et continue sans attendre. Exchange commun : `act
 
 | Evenement | Publie par | Consomme par |
 | --- | --- | --- |
-| `contrat.active` | policy-service | billing, scoring (a faire par l'equipe) |
-| `contrat.resilie` | policy-service | **claim-service** : notification ; billing (a faire) |
-| `sinistre.approuve` | claim-service | billing, scoring (a faire) |
-| `cotisation.impayee` | billing (a faire, simule ici) | **policy-service** : contrat SUSPENDU |
+| `contrat.active` | policy-service | billing, scoring |
+| `contrat.resilie` | policy-service | **claim-service** : notification ; billing |
+| `sinistre.approuve` | claim-service | billing, risk, scoring |
+| `cotisation.impayee` | billing | **policy-service** : contrat SUSPENDU |
 
 Un evenement publie sans aucune file liee est perdu : c'est normal tant que le consommateur n'existe pas.
 
@@ -58,7 +58,7 @@ Supprimer la file `demo` apres la demonstration.
 
 ## Probleme rencontre : 503 alors que policy-service est demarre
 Sur un PC avec des cartes VMware ou VPN, le service pouvait s'enregistrer dans Eureka avec une adresse
-injoignable (169.254.x.x). Correction : `eureka.instance.ip-address=127.0.0.1` (maintenant dans `Backend/config-repo/application.properties`).
+injoignable (169.254.x.x). Correction : `eureka.instance.ip-address=127.0.0.1` (dans `config-repo/application.yml`).
 Valable seulement quand tout tourne sur le meme PC ; le profil `docker` utilise une autre valeur.
 
 ## Captures a faire
@@ -66,3 +66,5 @@ Valable seulement quand tout tourne sur le meme PC ; le profil `docker` utilise 
 - [ ] Message Ready pendant l'arret de claim-service (etape 5), puis la notification (etape 6)
 - [ ] Contrat SUSPENDU apres `cotisation.impayee`
 - [ ] Message dans la file `.dlq`
+
+Toutes les relations du projet : [06-relations.md](06-relations.md).

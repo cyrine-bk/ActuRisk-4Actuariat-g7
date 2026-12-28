@@ -1,0 +1,10 @@
+mongo:
+  uri: mongodb://scoring-mongo:27017
+
+# Jeton du compte de service, demande dans le reseau Docker
+keycloak:
+  token-uri: http://keycloak:8180/realms/acturisk/protocol/openid-connect/token
+
+spring:
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq}

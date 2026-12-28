@@ -158,3 +158,11 @@ RISK_TEST_DB_USER=postgres \
 RISK_TEST_DB_PASSWORD=postgres \
 mvn test
 ```
+
+## Configuration et securite
+- Configuration : Config Server (8888), fichiers `application.yml` et `risk-service.yml` de `config-repo`.
+  Sans Config Server, le service ne demarre pas.
+- Securite : jeton Keycloak obligatoire (realm `acturisk`, 8180), sauf sante, informations et Swagger.
+  Droits par role : `Documentation/Suivi/04-keycloak.md`.
+
+Les variables `RISK_*` restent valables.

@@ -8,7 +8,7 @@ Calcul du score de risque des assures et de la prime ajustee (Python / FastAPI, 
 | URL | Role |
 | --- | --- |
 | http://localhost:8085/api/scoring/hello | Test direct |
-| http://localhost:8080/api/scoring/hello | Test via la gateway |
+| http://localhost:8090/api/scoring/hello | Test via la gateway |
 | http://localhost:8085/swagger-ui | Swagger |
 | http://localhost:8085/api/scoring | CRUD des scorings (POST, GET, PUT, DELETE) |
 | http://localhost:8085/api/scoring/slow | [TEST] reponse en 7 s (timeout Circuit Breaker) |
@@ -30,3 +30,11 @@ uvicorn app.main:app --reload --port 8085
 ```
 
 Deuxieme instance : `set PORT=8095 && python -m app.main`
+
+## Configuration et securite
+- Configuration : Config Server (8888), fichiers `application.yml` et `predictive-scoring.yml` de `config-repo`.
+  Sans Config Server, le service ne demarre pas.
+- Securite : jeton Keycloak obligatoire (realm `acturisk`, 8180), sauf sante, informations et Swagger.
+  Droits par role : `Documentation/Suivi/04-keycloak.md`.
+
+Relancer `pip install -r requirements.txt` (PyJWT ajoute). Tests : `python -m unittest`.

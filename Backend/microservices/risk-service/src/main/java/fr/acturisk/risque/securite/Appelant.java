@@ -21,8 +21,13 @@ public final class Appelant {
         return aRole(auth, "ACTUAIRE");
     }
 
-    /** Retourne l’identifiant Keycloak (sub) pour un assuré, ou null pour un gestionnaire/actuaire. */
+    /** Appel d’un autre microservice (predictive-scoring), sans utilisateur connecté. */
+    public static boolean estService(Authentication auth) {
+        return aRole(auth, "SERVICE");
+    }
+
+    /** Retourne l’identifiant Keycloak (sub) pour un assuré, ou null pour un gestionnaire, un actuaire ou un service. */
     public static String idAssureImpose(Authentication auth) {
-        return (estGestionnaire(auth) || estActuaire(auth)) ? null : auth.getName();
+        return (estGestionnaire(auth) || estActuaire(auth) || estService(auth)) ? null : auth.getName();
     }
 }

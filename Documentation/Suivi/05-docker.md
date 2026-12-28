@@ -1,8 +1,8 @@
 # Etape 5 : deploiement avec Docker Compose
 
-`Backend/docker-compose.yml` lance 8 conteneurs : postgres, rabbitmq, keycloak, eureka-server,
-config-server, policy-service, claim-service, gateway.
-billing, risk et scoring n'y sont pas : la gateway renvoie leur reponse de repli.
+`docker-compose.yml` (racine du depot) lance 16 conteneurs : une base par service (`billing-mysql`, `policy-postgres`,
+`claim-postgres`, `risk-postgres`, `scoring-mongo`), rabbitmq, keycloak, config-server, eureka, gateway,
+les cinq microservices et le frontend.
 
 ## Installer Docker Desktop
 1. Dans PowerShell en administrateur : `wsl --install`, puis redemarrer le PC.
@@ -20,10 +20,11 @@ Prevoir 10 Go libres.
 
 ## Lancer
 Arreter d'abord les services lances dans IntelliJ, le Keycloak local et Jupyter (memes ports).
-PostgreSQL et RabbitMQ du PC peuvent rester allumes : les conteneurs utilisent d'autres ports.
+Si MySQL, PostgreSQL, MongoDB, RabbitMQ ou Jupyter du PC restent allumes, copier `Backend/.env.example` en `.env`
+a la racine et y changer les ports (par exemple `BILLING_DB_PORT=3307`, `RISK_DB_PORT=5433`, `MONGO_PORT=27018`,
+`RABBITMQ_PORT=5673`, `RABBITMQ_UI_PORT=15673`, `CONFIG_SERVER_HOST_PORT=8889`).
 
 ```powershell
-cd Backend
 docker compose up --build -d
 docker compose ps
 ```
@@ -33,12 +34,15 @@ La premiere construction dure plusieurs minutes. Au demarrage, la gateway peut r
 
 | URL | Role |
 | --- | --- |
+| http://localhost:3000 | Frontend |
 | http://localhost:8090/swagger-ui.html | Gateway |
 | http://localhost:8761 | Eureka |
 | http://localhost:8888/policy-service/docker | Config Server |
 | http://localhost:8180 | Keycloak (admin / admin) |
-| http://localhost:15673 | RabbitMQ (guest / guest) |
-| localhost:5433 | PostgreSQL (postgres / postgres) |
+| http://localhost:15672 | RabbitMQ (guest / guest) |
+| localhost:5432, 5434, 5435 | PostgreSQL de risk, policy et claim (postgres / postgres) |
+| localhost:3306 | MySQL (root, sans mot de passe) |
+| localhost:27017 | MongoDB |
 
 Postman fonctionne sans changement. Les bases sont vides au premier lancement.
 
@@ -54,18 +58,18 @@ Postman fonctionne sans changement. Les bases sont vides au premier lancement.
 - `healthcheck` + `service_healthy` : un service attend que la base, RabbitMQ et le Config Server soient prets.
 - Profil `docker` du Config Server : les adresses localhost deviennent les noms des conteneurs.
 - Keycloak a deux adresses : `localhost:8180` (emetteur du jeton) et `keycloak:8180` (cles, dans le reseau Docker).
-- Mots de passe modifiables dans `Backend/.env` (modele : `.env.example`), non versionne.
+- Mots de passe modifiables dans `.env` a la racine (modele : `Backend/.env.example`), non versionne.
   Le mot de passe PostgreSQL n'est lu qu'a la creation du volume.
 
 ## Docker Hub et KillerCoda (atelier)
-1. Mettre son compte dans `Backend/.env` : `DOCKERHUB_USER=mon-compte`
+1. Mettre son compte dans `.env` : `DOCKERHUB_USER=mon-compte`
 2. `docker login`, puis `docker compose build` et `docker compose push`
-3. Sur KillerCoda : recuperer le depot Git (le Compose lit `config-repo`, `keycloak` et `docker`),
+3. Sur KillerCoda : recuperer le depot Git (le Compose lit `config-repo` et `Backend/keycloak`),
    recreer `.env`, puis `docker compose pull` et `docker compose up -d --no-build`
 
 ## Demonstration
 Rejouer le tableau de [04-keycloak.md](04-keycloak.md) avec Postman, puis celui de [02-rabbitmq.md](02-rabbitmq.md)
-sur http://localhost:15673.
+sur http://localhost:15672.
 
 ## Captures a faire
 - [ ] `docker compose ps`

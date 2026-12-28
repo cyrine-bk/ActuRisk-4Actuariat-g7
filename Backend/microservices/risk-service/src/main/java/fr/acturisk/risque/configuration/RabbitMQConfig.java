@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Configuration RabbitMQ dédiée à risk-service :
  * file durable liée à l'exchange commun acturisk.events sur sinistre.approuve avec DLQ dédiée.
+ * Le service publie aussi profil-risque.modifie sur cet exchange (ProfilRisqueProducer).
  */
 @Configuration
 public class RabbitMQConfig {

@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface PaiementRepository extends JpaRepository<Paiement, Long> {
 
+    boolean existsByIdSinistre(Long idSinistre);
+
     @Query("""
            select p from Paiement p
            where (:idAssure is null or p.idAssure = :idAssure)

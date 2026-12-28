@@ -11,7 +11,7 @@ public class Paiement {
     private Long id;
     @Column(name = "id_cotisation")
     private Long idCotisation;              // renseigne pour un ENCAISSEMENT
-    @Column(name = "id_sinistre")
+    @Column(name = "id_sinistre", unique = true)
     private Long idSinistre;                // renseigne pour un REMBOURSEMENT (claim-service)
     @Column(name = "id_assure", nullable = false)
     private String idAssure;

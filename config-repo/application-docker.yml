@@ -2,6 +2,8 @@ eureka:
   client:
     service-url:
       defaultZone: ${EUREKA_SERVER_URL:http://eureka:8761/eureka/}
+  instance:
+    ip-address: ${spring.cloud.client.ip-address}
 
 spring:
   security:

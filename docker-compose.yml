@@ -65,7 +65,7 @@ services:
   scoring-mongo:
     image: mongo:7
     ports:
-      - "127.0.0.1:27017:27017"
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
     volumes:
       - scoring_mongodata:/data/db
     healthcheck:
@@ -77,8 +77,8 @@ services:
   rabbitmq:
     image: rabbitmq:3-management
     ports:
-      - "127.0.0.1:5672:5672"
-      - "127.0.0.1:15672:15672"
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_UI_PORT:-15672}:15672"
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
@@ -94,6 +94,9 @@ services:
     ports:
       - "127.0.0.1:8180:8180"
     environment:
+      # Emetteur unique des jetons, demandes par le navigateur ou par un conteneur
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     volumes:
@@ -102,8 +105,9 @@ services:
   config-server:
     build:
       context: ./Backend/config-server
+    image: ${DOCKERHUB_USER:-acturisk}/config-server:1.0
     ports:
-      - "8888:8888"
+      - "${CONFIG_SERVER_HOST_PORT:-8888}:8888"
     environment:
       CONFIG_SERVER_PORT: 8888
       CONFIG_REPO_LOCATION: file:/config-repo
@@ -119,6 +123,7 @@ services:
   eureka:
     build:
       context: ./Backend/eureka
+    image: ${DOCKERHUB_USER:-acturisk}/eureka:1.0
     ports:
       - "8761:8761"
     healthcheck:
@@ -131,6 +136,7 @@ services:
   billing-service:
     build:
       context: ./Backend/microservices/billing-service
+    image: ${DOCKERHUB_USER:-acturisk}/billing-service:1.0
     ports:
       - "8081:8081"
     environment:
@@ -140,8 +146,12 @@ services:
       BILLING_DB_USER: ${BILLING_DB_USER:-root}
       BILLING_DB_PASSWORD: ${BILLING_DB_PASSWORD:-}
       EUREKA_INSTANCE_HOST: billing-service
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
     depends_on:
       billing-mysql:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
       config-server:
         condition: service_healthy
@@ -157,6 +167,7 @@ services:
   policy-service:
     build:
       context: ./Backend/microservices/policy-service
+    image: ${DOCKERHUB_USER:-acturisk}/policy-service:1.0
     ports:
       - "8082:8082"
     environment:
@@ -186,6 +197,7 @@ services:
   claim-service:
     build:
       context: ./Backend/microservices/claim-service
+    image: ${DOCKERHUB_USER:-acturisk}/claim-service:1.0
     ports:
       - "8083:8083"
     environment:
@@ -215,6 +227,7 @@ services:
   risk-service:
     build:
       context: ./Backend/microservices/risk-service
+    image: ${DOCKERHUB_USER:-acturisk}/risk-service:1.0
     ports:
       - "8084:8084"
     environment:
@@ -245,17 +258,26 @@ services:
   predictive-scoring:
     build:
       context: ./Backend/microservices/predictive-scoring-service
+    image: ${DOCKERHUB_USER:-acturisk}/predictive-scoring-service:1.0
     ports:
       - "8085:8085"
     environment:
-      PORT: 8085
-      MONGO_URI: mongodb://scoring-mongo:27017
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
       MONGO_DB: ${MONGO_DB:-scoring_db}
-      EUREKA_SERVER: http://eureka:8761/eureka
       EUREKA_INSTANCE_HOST: predictive-scoring
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      SCORING_CLIENT_SECRET: ${SCORING_CLIENT_SECRET:-acturisk-scoring-dev-secret}
     depends_on:
       scoring-mongo:
         condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
       eureka:
         condition: service_healthy
     healthcheck:
@@ -268,6 +290,7 @@ services:
   gateway:
     build:
       context: ./Backend/gateway
+    image: ${DOCKERHUB_USER:-acturisk}/gateway:1.0
     ports:
       - "8090:8090"
     environment:
@@ -292,6 +315,7 @@ services:
       context: ./Frontend
       args:
         VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:-http://localhost:8180}
+    image: ${DOCKERHUB_USER:-acturisk}/frontend:1.0
     ports:
       - "3000:80"
     depends_on:

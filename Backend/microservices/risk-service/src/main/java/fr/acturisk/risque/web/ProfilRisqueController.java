@@ -17,11 +17,13 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Positive;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.util.List;
@@ -73,7 +75,7 @@ public class ProfilRisqueController {
     @PostMapping
     @Operation(
             summary = "Créer un profil de risque",
-            description = "Crée le profil de risque d’un assuré. Un assuré ne peut créer que son propre profil (idAssure = sub)."
+            description = "Crée le profil de risque d’un assuré. Un assuré ne peut créer que son propre profil (idAssure = sub, lu dans le jeton s’il est absent)."
     )
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Ressource créée"),
@@ -83,14 +85,19 @@ public class ProfilRisqueController {
     })
     public ResponseEntity<ProfilRisqueDto> creer(@Valid @RequestBody ProfilRisqueDto.Creation demande,
                                                  Authentication auth) {
-        verifierProprietaireSiAssure(auth, demande.idAssure());
-        var profil = service.creer(demande);
+        String impose = Appelant.idAssureImpose(auth);
+        String idAssure = demande.idAssure() != null ? demande.idAssure() : impose;
+        if (idAssure == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "idAssure est obligatoire.");
+        }
+        verifierProprietaireSiAssure(auth, idAssure);
+        var profil = service.creer(demande.avecIdAssure(idAssure));
         var emplacement = ServletUriComponentsBuilder.fromCurrentRequestUri()
                 .pathSegment("{idAssure}").encode().buildAndExpand(profil.idAssure()).toUri();
         return ResponseEntity.created(emplacement).body(profil);
     }
 
-    @PreAuthorize("hasAnyRole('ASSURE', 'GESTIONNAIRE', 'ACTUAIRE')")
+    @PreAuthorize("hasAnyRole('ASSURE', 'GESTIONNAIRE', 'ACTUAIRE', 'SERVICE')")
     @GetMapping("/{idAssure}")
     @Operation(
             summary = "Consulter un profil de risque",
@@ -175,8 +182,8 @@ public class ProfilRisqueController {
     }
 
     private void verifierProprietaireSiAssure(Authentication auth, String idAssure) {
-        if (!Appelant.estGestionnaire(auth) && !Appelant.estActuaire(auth)
-                && !idAssure.equals(auth.getName())) {
+        String impose = Appelant.idAssureImpose(auth);
+        if (impose != null && !impose.equals(idAssure)) {
             throw new AccessDeniedException("Ce profil de risque appartient à un autre assuré.");
         }
     }

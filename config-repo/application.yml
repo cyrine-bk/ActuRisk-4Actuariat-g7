@@ -8,6 +8,8 @@ eureka:
       defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
   instance:
     prefer-ip-address: true
+    # Developpement local : evite l'adresse injoignable d'une carte VMware ou VPN
+    ip-address: ${EUREKA_INSTANCE_IP:127.0.0.1}
 
 management:
   endpoints:
