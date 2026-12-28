@@ -335,6 +335,363 @@
       ]
     },
     {
+      "name": "1 - Relations entre les services",
+      "item": [
+        {
+          "name": "1. Creer mon profil de risque (assure1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set(\"idAssure\", pm.response.json().idAssure);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/risk-profiles",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "risk-profiles"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateNaissance\": \"1990-01-01\",\n  \"tailleCm\": 170,\n  \"poidsKg\": 90.0,\n  \"fumeur\": true,\n  \"niveauActivite\": \"MOYEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2. Score calcule par RabbitMQ (assure1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/scoring/scores/{{idAssure}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "scoring",
+                "scores",
+                "{{idAssure}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3. Modifier mon profil (assure1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/risk-profiles/{{idAssure}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "risk-profiles",
+                "{{idAssure}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dateNaissance\": \"1990-01-01\",\n  \"tailleCm\": 170,\n  \"poidsKg\": 90.0,\n  \"fumeur\": false,\n  \"niveauActivite\": \"MOYEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4. Echeancier cree par contrat.active (assure1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/cotisations",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "cotisations"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Payer une cotisation (assure1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/cotisations/1/paiement",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "cotisations",
+                "1",
+                "paiement"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"moyen\": \"CARTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6. Remboursement cree par sinistre.approuve (assure1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/paiements?sens=REMBOURSEMENT",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "paiements"
+              ],
+              "query": [
+                {
+                  "key": "sens",
+                  "value": "REMBOURSEMENT"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Historique des sinistres (assure1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/scoring/historique/{{idAssure}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "scoring",
+                "historique",
+                "{{idAssure}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "8. Portefeuille (actuaire1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/scoring/portefeuille",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "scoring",
+                "portefeuille"
+              ]
+            }
+          }
+        },
+        {
+          "name": "9. Cotisation en retard (gestionnaire1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/api/cotisations",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "cotisations"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"idContrat\": 1,\n  \"idAssure\": \"{{idAssure}}\",\n  \"periode\": \"2026-10\",\n  \"montant\": 45,\n  \"dateEcheance\": \"2026-10-31\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "10. Detecter les impayes (gestionnaire1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{gateway}}/api/cotisations/detecter-impayes",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "api",
+                "cotisations",
+                "detecter-impayes"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "policy-service - formules et contrats (via gateway)",
       "item": [
         {
@@ -1338,6 +1695,10 @@
     {
       "key": "token",
       "value": ""
+    },
+    {
+      "key": "idAssure",
+      "value": "38fc143b-fefc-4544-90da-eac9cdc99714"
     }
   ],
   "auth": {

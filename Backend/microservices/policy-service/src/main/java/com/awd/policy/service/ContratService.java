@@ -1,7 +1,10 @@
 package com.awd.policy.service;
 
+import com.awd.policy.client.ScoringClient;
 import com.awd.policy.dto.ContratRequest;
 import com.awd.policy.dto.ContratResponse;
+import com.awd.policy.dto.DevisRequest;
+import com.awd.policy.dto.DevisResponse;
 import com.awd.policy.entity.Contrat;
 import com.awd.policy.entity.StatutContrat;
 import com.awd.policy.event.ContratEvent;
@@ -14,6 +17,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
@@ -26,12 +30,14 @@ public class ContratService {
     private final ContratRepository contratRepository;
     private final FormuleService formuleService;
     private final ApplicationEventPublisher events;
+    private final ScoringClient scoringClient;
 
     public ContratService(ContratRepository contratRepository, FormuleService formuleService,
-                          ApplicationEventPublisher events) {
+                          ApplicationEventPublisher events, ScoringClient scoringClient) {
         this.contratRepository = contratRepository;
         this.formuleService = formuleService;
         this.events = events;
+        this.scoringClient = scoringClient;
     }
 
     /** Liste les contrats, filtres optionnels sur l'assure et le statut. */
@@ -46,11 +52,12 @@ public class ContratService {
         return PolicyMapper.toResponse(getContrat(id));
     }
 
-    /** Un nouveau contrat est toujours cree en BROUILLON. */
+    /** Un nouveau contrat est toujours cree en BROUILLON, avec la prime ajustee par predictive-scoring. */
     public ContratResponse create(ContratRequest request) {
         verifierDemande(request);
         Contrat contrat = new Contrat();
         PolicyMapper.updateEntity(contrat, request, formuleService.getFormule(request.formuleId()));
+        ajusterPrime(contrat);
         contrat.setNumeroContrat(genererNumero());
         contrat.setStatut(StatutContrat.BROUILLON);
         return PolicyMapper.toResponse(contratRepository.save(contrat));
@@ -63,6 +70,7 @@ public class ContratService {
         }
         verifierDemande(request);
         PolicyMapper.updateEntity(contrat, request, formuleService.getFormule(request.formuleId()));
+        ajusterPrime(contrat);
         return PolicyMapper.toResponse(contrat);
     }
 
@@ -109,6 +117,14 @@ public class ContratService {
             case SUSPENDU -> Set.of(StatutContrat.ACTIF, StatutContrat.RESILIE);
             case RESILIE -> Set.of();
         };
+    }
+
+    /** Prime de base de la formule -> prime ajustee selon le score de l'assure (appel OpenFeign). */
+    private void ajusterPrime(Contrat contrat) {
+        DevisResponse devis = scoringClient.calculerDevis(new DevisRequest(contrat.getIdAssure(),
+                contrat.getFormule().getId(), contrat.getFormule().getPrimeDeBase()));
+        contrat.setPrimeMensuelle(devis.primeAjustee().setScale(2, RoundingMode.HALF_UP));
+        contrat.setScoreRisque(devis.scoreUtilise());
     }
 
     private void verifierDemande(ContratRequest request) {

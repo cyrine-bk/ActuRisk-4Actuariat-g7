@@ -16,7 +16,8 @@ $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.0.19.10-hotspot"
 
 4. Console : http://localhost:8180 (compte administrateur cree au premier demarrage).
 
-L'import est ignore si le realm existe deja.
+L'import est ignore si le realm existe deja. Apres une mise a jour de `acturisk-realm.json`, supprimer le realm
+`acturisk` dans la console, recopier le fichier, puis relancer.
 
 ## Comptes de demonstration
 Le mot de passe est identique au nom d'utilisateur. Ces comptes et le secret du client

@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -26,6 +27,7 @@ public class ParametreRisqueController {
         this.service = service;
     }
 
+    @PreAuthorize("hasRole('ACTUAIRE')")
     @PostMapping
     @Operation(
             summary = "Créer un paramètre de risque",
@@ -71,6 +73,7 @@ public class ParametreRisqueController {
         return service.consulter(id);
     }
 
+    @PreAuthorize("hasRole('ACTUAIRE')")
     @PutMapping("/{id}")
     @Operation(
             summary = "Modifier un paramètre de risque",
@@ -88,6 +91,7 @@ public class ParametreRisqueController {
         return service.modifier(id, demande);
     }
 
+    @PreAuthorize("hasRole('ACTUAIRE')")
     @DeleteMapping("/{id}")
     @Operation(
             summary = "Désactiver un paramètre de risque",

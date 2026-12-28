@@ -14,10 +14,23 @@ Keycloak delivre un jeton JWT ; la gateway puis chaque service le verifient (app
 | Declarer un sinistre | sur ses contrats | oui | |
 | Instruire, modifier, supprimer un sinistre | | oui | |
 
+SERVICE : appels entre services (compte `predictive-scoring-service`).
 ADMIN : endpoints techniques (`/actuator/refresh`, `/actuator/metrics`).
 Publics : `/actuator/health`, `/actuator/info`, Swagger.
 
 Pour un assure, `idAssure` vient du jeton (`sub`), jamais du corps de la requete.
+
+### billing, risk et scoring
+| Action | ASSURE | GESTIONNAIRE | ACTUAIRE |
+| --- | --- | --- | --- |
+| Lire cotisations et paiements | les siens | tous | |
+| Creer une cotisation | | oui | |
+| Payer une cotisation | les siennes | | |
+| Creer, modifier, supprimer un profil de risque | le sien | | |
+| Lire les profils de risque | le sien | | tous |
+| Lire les parametres de risque | oui | oui | oui |
+| Creer, modifier, desactiver un parametre | | | oui |
+| Calculer, lire, modifier, supprimer un scoring | les siens | | tous |
 
 ## Ou regarder dans le code
 | Element | Fichier |
@@ -48,7 +61,8 @@ Un jeton expire apres 5 minutes.
 | 10 | aucun | `GET http://localhost:8082/api/contrats` (sans gateway) | 401 |
 
 ## A savoir
-- Les autres services de l'equipe exigent un jeton via la gateway, mais restent ouverts en acces direct.
+- Les cinq microservices verifient le jeton, meme en acces direct.
+- Les scorings crees avant n'ont pas de proprietaire : seul l'actuaire les voit.
 - `POST /actuator/refresh` (etape 3) demande maintenant le jeton d'admin1.
 - Les contrats crees avant avec un `idAssure` libre ne sont visibles que par le gestionnaire.
 

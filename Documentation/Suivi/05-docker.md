@@ -1,8 +1,7 @@
 # Etape 5 : deploiement avec Docker Compose
 
-`Backend/docker-compose.yml` lance 8 conteneurs : postgres, rabbitmq, keycloak, eureka-server,
-config-server, policy-service, claim-service, gateway.
-billing, risk et scoring n'y sont pas : la gateway renvoie leur reponse de repli.
+`Backend/docker-compose.yml` lance 13 conteneurs : postgres, mysql, mongodb, rabbitmq, keycloak,
+eureka-server, config-server, gateway et les cinq microservices. `risk-db-init` cree `risk_db` puis s'arrete : c'est normal.
 
 ## Installer Docker Desktop
 1. Dans PowerShell en administrateur : `wsl --install`, puis redemarrer le PC.
@@ -39,6 +38,8 @@ La premiere construction dure plusieurs minutes. Au demarrage, la gateway peut r
 | http://localhost:8180 | Keycloak (admin / admin) |
 | http://localhost:15673 | RabbitMQ (guest / guest) |
 | localhost:5433 | PostgreSQL (postgres / postgres) |
+| localhost:3307 | MySQL (root / root) |
+| localhost:27018 | MongoDB |
 
 Postman fonctionne sans changement. Les bases sont vides au premier lancement.
 

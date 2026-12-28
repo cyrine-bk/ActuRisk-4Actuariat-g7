@@ -1,5 +1,7 @@
 package com.awd.policy;
 
+import com.awd.policy.client.ScoringClient;
+import com.awd.policy.dto.DevisResponse;
 import com.awd.policy.security.KeycloakRolesConverter;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,10 +15,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -28,6 +33,8 @@ class SecuriteTest {
 
     @MockitoBean
     private RabbitTemplate rabbitTemplate;
+    @MockitoBean
+    private ScoringClient scoringClient;
     @Autowired
     private MockMvc mvc;
 
@@ -40,6 +47,7 @@ class SecuriteTest {
 
     @BeforeEach
     void creerFormule() throws Exception {
+        when(scoringClient.calculerDevis(any())).thenReturn(new DevisResponse(new BigDecimal("52.5"), 0.17));
         formule = JsonPath.read(mvc.perform(post("/api/formules").with(jeton("act", "ACTUAIRE"))
                         .contentType(MediaType.APPLICATION_JSON).content(formuleJson()))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id");

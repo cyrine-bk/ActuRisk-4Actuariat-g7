@@ -1,0 +1,28 @@
+server:
+  port: ${RISK_SERVICE_PORT:8084}
+  forward-headers-strategy: framework
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${RISK_DB_HOST:127.0.0.1}:${RISK_DB_PORT:5432}/${RISK_DB_NAME:risk_db}
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+      accept-float-as-int: false
+  jpa:
+    show-sql: false
+
+info:
+  app:
+    name: risk-service
+    description: Microservice de gestion des profils et paramètres de risque
+
+risque:
+  demonstration:
+    active: ${RISK_DEMO_ENABLED:true}
+
+eureka:
+  client:
+    enabled: ${EUREKA_CLIENT_ENABLED:true}
+  instance:
+    instance-id: ${spring.application.name}:${spring.cloud.client.ip-address:localhost}:${server.port}

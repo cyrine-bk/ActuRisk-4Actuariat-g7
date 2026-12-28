@@ -1,0 +1,12 @@
+# Remplace le fichier principal pendant les tests : pas de Config Server à lancer,
+# mais les vrais fichiers de Backend/config-repo sont utilisés.
+spring:
+  application:
+    name: risk-service
+  config:
+    import:
+      - file:../../config-repo/application.properties
+      - file:../../config-repo/risk-service.yml
+  cloud:
+    config:
+      enabled: false

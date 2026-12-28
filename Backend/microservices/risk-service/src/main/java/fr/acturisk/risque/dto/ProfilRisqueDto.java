@@ -33,8 +33,8 @@ public record ProfilRisqueDto(
 
     @Schema(description = "Données requises pour créer un profil de risque")
     public record Creation(
-            @Schema(description = "Identifiant unique de l’assuré (sans espace ni '/')", example = "ASSURE-001")
-            @NotBlank @Size(max = 255) @Pattern(regexp = "[^/\\s]+") String idAssure,
+            @Schema(description = "Ignoré pour un assuré : son identifiant est lu dans le jeton (sans espace ni '/')", example = "ASSURE-001")
+            @Size(max = 255) @Pattern(regexp = "[^/\\s]+") String idAssure,
             @Schema(description = "Date de naissance de l’assuré (dans le passé)", example = "1990-01-15")
             @NotNull @Past LocalDate dateNaissance,
             @Schema(description = "Taille de l’assuré en centimètres (entier positif)", example = "175")
@@ -45,6 +45,10 @@ public record ProfilRisqueDto(
             @NotNull Boolean fumeur,
             @Schema(description = "Niveau d’activité physique de l’assuré", example = "MOYEN")
             @NotNull NiveauActivite niveauActivite) {
+        public Creation avecIdAssure(String id) {
+            return new Creation(id, dateNaissance, tailleCm, poidsKg, fumeur, niveauActivite);
+        }
+
         public Modification modification() {
             return new Modification(dateNaissance, tailleCm, poidsKg, fumeur, niveauActivite);
         }

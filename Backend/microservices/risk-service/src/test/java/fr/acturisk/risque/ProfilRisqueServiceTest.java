@@ -22,7 +22,7 @@ import static org.mockito.Mockito.*;
 class ProfilRisqueServiceTest {
     private static final String ASSURE = "DEMO-001";
     private final ProfilRisqueRepository profils = mock(ProfilRisqueRepository.class);
-    private final ProfilRisqueService service = new ProfilRisqueService(profils);
+    private final ProfilRisqueService service = new ProfilRisqueService(profils, evenement -> {});
     private final ProfilRisqueDto.Creation demande = new ProfilRisqueDto.Creation(
             ASSURE, LocalDate.of(1990, 1, 1), 170, 68.0, false, NiveauActivite.MOYEN);
 

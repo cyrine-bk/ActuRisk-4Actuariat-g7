@@ -1,8 +1,10 @@
 package fr.acturisk.risque.service;
 
 import fr.acturisk.risque.dto.ProfilRisqueDto;
+import fr.acturisk.risque.evenement.ProfilRisqueModifieEvent;
 import fr.acturisk.risque.modele.ProfilRisque;
 import fr.acturisk.risque.repository.ProfilRisqueRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -13,9 +15,11 @@ import java.util.List;
 @Service
 public class ProfilRisqueService {
     private final ProfilRisqueRepository profils;
+    private final ApplicationEventPublisher evenements;
 
-    public ProfilRisqueService(ProfilRisqueRepository profils) {
+    public ProfilRisqueService(ProfilRisqueRepository profils, ApplicationEventPublisher evenements) {
         this.profils = profils;
+        this.evenements = evenements;
     }
 
     public ProfilRisqueDto creer(ProfilRisqueDto.Creation demande) {
@@ -25,7 +29,7 @@ public class ProfilRisqueService {
         var profil = new ProfilRisque(demande.idAssure());
         actualiser(profil, demande.modification());
         try {
-            return ProfilRisqueDto.depuis(profils.saveAndFlush(profil));
+            profils.saveAndFlush(profil);
         } catch (DataIntegrityViolationException exception) {
             // La transaction du dépôt a déjà été annulée. Une autre requête a pu créer le profil.
             if (profils.existsByIdAssure(demande.idAssure())) {
@@ -33,6 +37,8 @@ public class ProfilRisqueService {
             }
             throw exception;
         }
+        publier(profil);
+        return ProfilRisqueDto.depuis(profil);
     }
 
     @Transactional(readOnly = true)
@@ -49,6 +55,7 @@ public class ProfilRisqueService {
     public ProfilRisqueDto modifier(String idAssure, ProfilRisqueDto.Modification demande) {
         var profil = trouver(idAssure);
         actualiser(profil, demande);
+        publier(profil);
         return ProfilRisqueDto.depuis(profil);
     }
 
@@ -60,6 +67,11 @@ public class ProfilRisqueService {
     private ProfilRisque trouver(String idAssure) {
         return profils.findByIdAssure(idAssure).orElseThrow(() ->
                 new RessourceIntrouvableException("Profil de risque introuvable pour l’assuré " + idAssure + "."));
+    }
+
+    /** Envoyé à RabbitMQ par ProfilRisqueProducer : predictive-scoring recalcule le score. */
+    private void publier(ProfilRisque profil) {
+        evenements.publishEvent(new ProfilRisqueModifieEvent(profil.getIdAssure(), profil.getDateMiseAJour()));
     }
 
     private void actualiser(ProfilRisque profil, ProfilRisqueDto.Modification demande) {

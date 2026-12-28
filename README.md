@@ -56,7 +56,7 @@ ActuRisk-4Actuariat-g7/
 |-- Backend/
 |   |-- eureka/                          # Eureka Server (port 8761)
 |   |-- config-server/                   # Config Server (port 8888)
-|   |-- config-repo/                     # Configuration de policy-service et claim-service
+|   |-- config-repo/                     # Configuration des microservices
 |   |-- gateway/                         # API Gateway + Circuit Breaker + Swagger unifié (port 8090)
 |   |-- microservices/
 |       |-- billing-service/             # MS1 (Spring Boot - MySQL, port 8081)
@@ -75,10 +75,10 @@ ActuRisk-4Actuariat-g7/
 Chaque microservice possède son propre `README.md` qui détaille ses endpoints, son modèle de données et ses règles métier.
  
 ## 🚀 Lancement
-Avec Docker (gateway, policy-service, claim-service et leur infrastructure) : `cd Backend` puis `docker compose up --build -d`. Details : `Documentation/Suivi/05-docker.md`.
+Avec Docker (les cinq microservices et toute leur infrastructure) : `cd Backend` puis `docker compose up --build -d`. Details : `Documentation/Suivi/05-docker.md`.
 
 Sans Docker :
-Ordre : bases de données (MySQL, PostgreSQL, MongoDB), RabbitMQ, puis Eureka, puis le Config Server (requis par policy-service et claim-service), puis les microservices, puis la Gateway.
+Ordre : bases de données (MySQL, PostgreSQL, MongoDB), RabbitMQ, puis Eureka, puis le Config Server (requis par les cinq microservices), puis les microservices, puis la Gateway.
  
 1. **Eureka** : `Backend/eureka` → `mvn spring-boot:run`
 2. **Microservices Java** : dans chaque dossier de `Backend/microservices/` → `mvn spring-boot:run`

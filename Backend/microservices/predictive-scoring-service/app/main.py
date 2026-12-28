@@ -16,9 +16,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
 
+from app import consumer
 from app.config import PORT
 from app.eureka import create_eureka_client, eureka_enabled
-from app.routers import health, scoring
+from app.routers import devis, health, scoring
 
 
 @asynccontextmanager
@@ -32,6 +33,8 @@ async def lifespan(app: FastAPI):
             print(f"Enregistre dans Eureka sous PREDICTIVE-SCORING (localhost:{PORT})")
         except Exception as e:  # Eureka injoignable : le service demarre quand meme
             print(f"Enregistrement Eureka impossible : {e}")
+
+    consumer.demarrer()
 
     yield  # ---- l'application tourne ----
 
@@ -71,6 +74,7 @@ async def mongo_error_handler(request: Request, exc: PyMongoError):
     return JSONResponse(status_code=503, content={"detail": "MongoDB indisponible"})
 
 
+app.include_router(devis.router)  # avant scoring : /portefeuille serait pris pour un id
 app.include_router(scoring.router)
 app.include_router(health.router)
 

@@ -4,10 +4,10 @@ Un service publie un evenement et continue sans attendre. Exchange commun : `act
 
 | Evenement | Publie par | Consomme par |
 | --- | --- | --- |
-| `contrat.active` | policy-service | billing, scoring (a faire par l'equipe) |
-| `contrat.resilie` | policy-service | **claim-service** : notification ; billing (a faire) |
-| `sinistre.approuve` | claim-service | billing, scoring (a faire) |
-| `cotisation.impayee` | billing (a faire, simule ici) | **policy-service** : contrat SUSPENDU |
+| `contrat.active` | policy-service | billing, scoring |
+| `contrat.resilie` | policy-service | **claim-service** : notification ; billing |
+| `sinistre.approuve` | claim-service | billing, scoring |
+| `cotisation.impayee` | billing | **policy-service** : contrat SUSPENDU |
 
 Un evenement publie sans aucune file liee est perdu : c'est normal tant que le consommateur n'existe pas.
 
@@ -66,3 +66,5 @@ Valable seulement quand tout tourne sur le meme PC ; le profil `docker` utilise 
 - [ ] Message Ready pendant l'arret de claim-service (etape 5), puis la notification (etape 6)
 - [ ] Contrat SUSPENDU apres `cotisation.impayee`
 - [ ] Message dans la file `.dlq`
+
+Toutes les relations du projet : [06-relations.md](06-relations.md).

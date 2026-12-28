@@ -16,15 +16,17 @@ def _oid(value: str) -> Optional[ObjectId]:
     return ObjectId(value) if ObjectId.is_valid(value) else None
 
 
-def create(data: dict) -> dict:
+def create(data: dict, proprietaire: str) -> dict:
     now = datetime.now(timezone.utc)
-    doc = {**data, "createdAt": now, "updatedAt": now}
+    doc = {**data, "ownerId": proprietaire, "createdAt": now, "updatedAt": now}
     scorings().insert_one(doc)  # pymongo ajoute `_id` dans doc
     return _to_dict(doc)
 
 
-def find_all(risk_level: Optional[str] = None) -> list[dict]:
+def find_all(risk_level: Optional[str] = None, proprietaire: Optional[str] = None) -> list[dict]:
     query = {"riskLevel": risk_level} if risk_level else {}
+    if proprietaire:
+        query["ownerId"] = proprietaire
     return [_to_dict(d) for d in scorings().find(query).sort("createdAt", -1)]
 
 

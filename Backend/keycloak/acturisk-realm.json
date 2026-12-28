@@ -19,6 +19,10 @@
       {
         "name": "ADMIN",
         "description": "Endpoints techniques (actuator/refresh)"
+      },
+      {
+        "name": "SERVICE",
+        "description": "Appels entre services, sans utilisateur"
       }
     ]
   },
@@ -38,10 +42,21 @@
       "webOrigins": [
         "+"
       ]
+    },
+    {
+      "clientId": "predictive-scoring-service",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "acturisk-scoring-dev-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
     }
   ],
   "users": [
     {
+      "id": "38fc143b-fefc-4544-90da-eac9cdc99714",
       "username": "assure1",
       "enabled": true,
       "emailVerified": true,
@@ -60,6 +75,7 @@
       ]
     },
     {
+      "id": "f621ef56-9dc6-5c53-a541-27356123f2dd",
       "username": "assure2",
       "enabled": true,
       "emailVerified": true,
@@ -78,6 +94,7 @@
       ]
     },
     {
+      "id": "1eca2df5-d4f4-5140-a98b-e4e6c2de1f75",
       "username": "gestionnaire1",
       "enabled": true,
       "emailVerified": true,
@@ -96,6 +113,7 @@
       ]
     },
     {
+      "id": "d6cf9a4f-6f85-515b-9b1e-10c3058b1460",
       "username": "actuaire1",
       "enabled": true,
       "emailVerified": true,
@@ -114,6 +132,7 @@
       ]
     },
     {
+      "id": "8f98c17a-da01-58ef-9c12-a1d406a49d9b",
       "username": "admin1",
       "enabled": true,
       "emailVerified": true,
@@ -129,6 +148,15 @@
       ],
       "realmRoles": [
         "ADMIN"
+      ]
+    },
+    {
+      "id": "98f68249-d3ce-53b5-8dd7-e2afbf285cbe",
+      "username": "service-account-predictive-scoring-service",
+      "enabled": true,
+      "serviceAccountClientId": "predictive-scoring-service",
+      "realmRoles": [
+        "SERVICE"
       ]
     }
   ]

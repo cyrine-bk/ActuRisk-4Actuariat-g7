@@ -1,6 +1,6 @@
 # Etape 3 : configuration centralisee avec Spring Cloud Config
 
-policy-service et claim-service lisent leur configuration au demarrage sur http://localhost:8888.
+Les cinq microservices lisent leur configuration au demarrage sur http://localhost:8888.
 
 ## Fichiers (`Backend/config-repo`)
 | Fichier | Lu par |
@@ -8,6 +8,7 @@ policy-service et claim-service lisent leur configuration au demarrage sur http:
 | `application.properties` | tous les services connectes |
 | `application-docker.properties` | tous, avec le profil docker |
 | `policy-service.properties`, `claim-service.properties` | le service du meme nom |
+| `billing-service.properties`, `risk-service.yml`, `predictive-scoring.properties` | le service du meme nom |
 | `policy-service-docker.properties`, `claim-service-docker.properties` | le service, avec le profil docker |
 
 Le plus precis gagne : service-docker > application-docker > service > application.
@@ -21,7 +22,8 @@ Une option de ligne de commande (`-Dserver.port=8092`) l'emporte sur le Config S
   `RABBITMQ_USER`, `RABBITMQ_PASSWORD`.
 - Adresse du serveur modifiable par `CONFIG_SERVER_URL` (a utiliser dans Docker,
   a la place de `SPRING_CONFIG_IMPORT` de l'atelier).
-- Seuls policy-service et claim-service sont connectes ; les autres gardent leur fichier local.
+- Bases : `BILLING_DB_USER` / `BILLING_DB_PASSWORD` (MySQL), `RISK_DB_USER` / `RISK_DB_PASSWORD` (PostgreSQL).
+- Le service Python n'a pas de client Spring : `app/config.py` lit `/predictive-scoring/default` en HTTP.
 
 ## Demonstration
 Fermer Jupyter Notebook (il utilise aussi le port 8888).

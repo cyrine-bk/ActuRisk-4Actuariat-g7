@@ -1,4 +1,4 @@
-# ActuRisk : infrastructure, gateway, policy-service et claim-service.
+# ActuRisk : infrastructure, gateway et les cinq microservices.
 # Lancer depuis ce dossier : docker compose up --build -d
 # Entre conteneurs, l'adresse est le nom du service (postgres, rabbitmq, eureka-server...).
 name: acturisk
@@ -21,6 +21,45 @@ services:
       timeout: 3s
       retries: 20
 
+  mysql:
+    image: mysql:8.4
+    ports:
+      - "127.0.0.1:3307:3306"   # 3306 est le port du MySQL de WAMP
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: billing_db
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      # 127.0.0.1 : le serveur temporaire de la premiere initialisation n'ecoute pas en TCP
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  mongodb:
+    image: mongo:7
+    ports:
+      - "127.0.0.1:27018:27017"   # 27017 est deja pris par le MongoDB du PC
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  # Cree risk_db si elle n'existe pas (y compris si le volume postgres_data est ancien), puis s'arrete
+  risk-db-init:
+    image: postgres:16
+    environment:
+      PGUSER: ${DB_USER:-postgres}
+      PGPASSWORD: ${DB_PASSWORD:-postgres}
+    command: ["sh", "-c", "psql -h postgres -d postgres -tAc \"select 1 from pg_database where datname='risk_db'\" | grep -q 1 || createdb -h postgres risk_db"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   rabbitmq:
     image: rabbitmq:3-management
     ports:
@@ -41,6 +80,9 @@ services:
     ports:
       - "127.0.0.1:8180:8180"
     environment:
+      # Emetteur unique des jetons, qu'ils soient demandes par Postman ou par un conteneur
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     volumes:
@@ -131,6 +173,88 @@ services:
       retries: 12
       start_period: 30s
 
+  billing-service:
+    build: ./microservices/billing-service
+    image: ${DOCKERHUB_USER:-acturisk}/billing-service:1.0
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      BILLING_DB_USER: root
+      BILLING_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8081 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  risk-service:
+    build: ./microservices/risk-service
+    image: ${DOCKERHUB_USER:-acturisk}/risk-service:1.0
+    ports:
+      - "8084:8084"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      RISK_DB_USER: ${DB_USER:-postgres}
+      RISK_DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      JAVA_TOOL_OPTIONS: -Xmx256m
+    depends_on:
+      risk-db-init:
+        condition: service_completed_successfully
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8084 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  predictive-scoring-service:
+    build: ./microservices/predictive-scoring-service
+    image: ${DOCKERHUB_USER:-acturisk}/predictive-scoring-service:1.0
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      CONFIG_SERVER_URL: http://config-server:8888
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      SCORING_CLIENT_SECRET: ${SCORING_CLIENT_SECRET:-acturisk-scoring-dev-secret}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      config-server:
+        condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8085/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
   gateway:
     build: ./gateway
     image: ${DOCKERHUB_USER:-acturisk}/gateway:1.0
@@ -147,6 +271,9 @@ services:
       - keycloak
       - policy-service
       - claim-service
+      - billing-service
+      - risk-service
+      - predictive-scoring-service
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/8090 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ' 200' <&3"]
       interval: 10s
@@ -156,3 +283,5 @@ services:
 
 volumes:
   postgres_data:
+  mysql_data:
+  mongo_data:

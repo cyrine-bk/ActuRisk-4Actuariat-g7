@@ -8,8 +8,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -20,12 +22,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+// Les deux rôles : ces tests portent sur le métier, la sécurité est testée dans SecuriteTest
+@WithMockUser(username = "DEMO-API", roles = {"ASSURE", "ACTUAIRE"})
 @ActiveProfiles("test")
+@Import(FauxRabbit.class)
 class RisqueApiTest {
     private static final String PROFILS = "/api/risk-profiles";
     private static final String PARAMETRES = "/api/risk-parameters";
@@ -194,7 +200,8 @@ class RisqueApiTest {
                 .andExpect(jsonPath("$.status").value("UP"));
         mvc.perform(get("/actuator/info")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.app.name").value("risk-service"));
-        mvc.perform(get("/actuator/metrics")).andExpect(status().isOk());
+        mvc.perform(get("/actuator/metrics")).andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/metrics").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
         mvc.perform(get(PROFILS + "/hello"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Served-By", "risk-service:8084"))
