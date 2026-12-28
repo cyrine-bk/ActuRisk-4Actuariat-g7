@@ -67,8 +67,12 @@ public class ContratController {
 
     @PreAuthorize("hasAnyRole('ASSURE', 'GESTIONNAIRE')")
     @PostMapping
-    @Operation(summary = "Souscrire un contrat", description = "Le contrat est cree en BROUILLON ; la prime vient de la formule. Pour un assure, idAssure est lu dans le jeton.")
+    @Operation(summary = "Souscrire un contrat", description = "Le contrat est cree en BROUILLON ; la prime de la formule est ajustee par predictive-scoring. Pour un assure, idAssure est lu dans le jeton.")
     @ApiResponse(responseCode = "201", description = "Contrat cree")
+    @ApiResponse(responseCode = "422", description = "Profil de risque manquant",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "503", description = "predictive-scoring indisponible",
+            content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "400", description = "Donnees invalides",
             content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Formule introuvable",

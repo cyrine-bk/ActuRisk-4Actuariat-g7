@@ -1,5 +1,6 @@
 package com.awd.policy;
 
+import com.awd.policy.client.ScoringClient;
 import com.awd.policy.consumer.CotisationImpayeeConsumer;
 import com.awd.policy.dto.*;
 import com.awd.policy.entity.StatutContrat;
@@ -33,6 +34,8 @@ class ContratEventsTest {
 
     @MockitoBean
     private RabbitTemplate rabbitTemplate;
+    @MockitoBean
+    private ScoringClient scoringClient;
     @Autowired
     private ContratService contrats;
     @Autowired
@@ -46,6 +49,7 @@ class ContratEventsTest {
 
     @BeforeEach
     void creerContrat() {
+        when(scoringClient.calculerDevis(any())).thenReturn(new DevisResponse(new BigDecimal("52.5"), 0.17));
         Long formule = formules.create(new FormuleRequest("F-" + UUID.randomUUID(), new BigDecimal("45.00"), null,
                 List.of(new GarantieRequest(TypeSoin.DENTAIRE, 80.0, new BigDecimal("500"))))).id();
         id = contrats.create(new ContratRequest("a1", formule, LocalDate.now(), null)).id();
@@ -101,5 +105,14 @@ class ContratEventsTest {
     void impayeSurContratInconnuEstUneErreur() {
         assertThrows(ResourceNotFoundException.class,
                 () -> consumer.recevoir(new CotisationImpayeeEvent(5L, 999999L)));
+    }
+
+    @Test
+    void primeAjusteeParLeScoring() {
+        ContratResponse contrat = contrats.findById(id);
+        assertEquals(new BigDecimal("52.50"), contrat.primeMensuelle());
+        assertEquals(0.17, contrat.scoreRisque());
+        verify(scoringClient).calculerDevis(argThat(d -> d.idAssure().equals("a1")
+                && d.primeDeBase().compareTo(new BigDecimal("45")) == 0));
     }
 }

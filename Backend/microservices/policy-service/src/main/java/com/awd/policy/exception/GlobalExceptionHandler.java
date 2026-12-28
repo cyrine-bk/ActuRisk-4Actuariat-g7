@@ -1,5 +1,7 @@
 package com.awd.policy.exception;
 
+import feign.FeignException;
+import feign.codec.DecodeException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -34,6 +36,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
     public ProblemDetail handleIntegrity(org.springframework.dao.DataIntegrityViolationException ex) {
         return problem(HttpStatus.CONFLICT, "Conflict", "The operation violates a database constraint");
+    }
+
+    // Erreurs de l'appel OpenFeign vers predictive-scoring
+
+    @ExceptionHandler(FeignException.UnprocessableEntity.class)
+    public ProblemDetail handleProfilManquant(FeignException.UnprocessableEntity ex) {
+        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "Risk profile required",
+                "L'assure doit d'abord creer son profil de risque (POST /api/risk-profiles)");
+    }
+
+    @ExceptionHandler(DecodeException.class)
+    public ProblemDetail handleRemoteUnreadable(DecodeException ex) {
+        return problem(HttpStatus.BAD_GATEWAY, "Bad gateway", "Reponse illisible de predictive-scoring");
+    }
+
+    @ExceptionHandler(FeignException.class)
+    public ProblemDetail handleRemoteUnavailable(FeignException ex) {
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable",
+                "Calcul de la prime indisponible, reessayez plus tard");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
