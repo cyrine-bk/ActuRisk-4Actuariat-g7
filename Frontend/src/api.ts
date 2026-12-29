@@ -52,6 +52,8 @@ export function message(error: unknown): string {
       return (
         data?.detail || 'Service temporairement indisponible. Réessayez dans quelques instants.'
       );
+    case 402:
+      return 'Paiement refusé. Essayez un autre moyen de paiement.';
     case 502:
       return data?.detail || 'Réponse du service invalide.';
     case 400:
@@ -136,10 +138,32 @@ export type Claim = {
   approvedAmount: number | null;
   status: 'DECLARED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'PAID';
 };
+export type Premium = {
+  id: number;
+  idContrat: number;
+  idAssure: string;
+  periode: string;
+  montant: number;
+  dateEcheance: string;
+  statut: 'EN_ATTENTE' | 'PAYEE' | 'IMPAYEE' | 'ANNULEE';
+};
+export type Payment = {
+  id: number;
+  idCotisation: number | null;
+  idSinistre: number | null;
+  idAssure: string;
+  montant: number;
+  sens: 'ENCAISSEMENT' | 'REMBOURSEMENT';
+  moyen: 'CARTE' | 'VIREMENT' | 'PRELEVEMENT';
+  datePaiement: string;
+  statut: 'REUSSI' | 'ECHOUE';
+};
 
 export const formulas = '/formules';
 export const contracts = '/contrats';
 export const claims = '/claims';
+export const premiums = '/cotisations';
+export const payments = '/paiements';
 export const profiles = '/risk-profiles';
 export const parameters = '/risk-parameters';
 export const profileUrl = (id: string) => profiles + '/' + encodeURIComponent(id);

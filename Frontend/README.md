@@ -39,8 +39,8 @@ Les [comptes locaux](../Backend/keycloak/README.md) utilisent leur nom comme mot
 
 | Compte | Actions proposées |
 | --- | --- |
-| `assure1`, `assure2` | Gérer son propre profil, calculer son score, souscrire un contrat, déclarer et suivre ses sinistres. |
-| `gestionnaire1` | Gérer les profils des assurés, calculer les scores, créer ou activer un contrat, examiner et approuver les sinistres. |
+| `assure1`, `assure2` | Gérer son propre profil, calculer son score, souscrire un contrat, déclarer et suivre ses sinistres, payer ses cotisations. |
+| `gestionnaire1` | Gérer les profils des assurés, calculer les scores, créer ou activer un contrat, examiner et approuver les sinistres, suivre les cotisations et détecter les impayés. |
 | `actuaire1` | Consulter les profils, calculer les scores, gérer les paramètres de risque et les formules d’assurance. |
 | `admin1` | Accéder au tableau de bord sans données métier. Le rôle technique ADMIN seul ne donne aucun droit dans Risk Service. |
 
@@ -73,3 +73,7 @@ Le gestionnaire retrouve les sinistres déclarés ou en étude dans « Sinistres
 L’historique présente les sinistres approuvés, rejetés ou payés et le montant approuvé lorsqu’il est disponible. L’assuré voit ses propres sinistres. Le gestionnaire voit tous les dossiers.
 
 Le compteur du profil est cumulatif. Le score utilise les sinistres des douze derniers mois et leur contribution est plafonnée à trois sinistres. Une approbation peut donc augmenter le compteur sans modifier le score.
+
+### Cotisations et paiements
+
+Les cotisations sont créées par billing-service à l’activation d’un contrat. Dans « Mes cotisations », l’assuré paie ses échéances et retrouve ses paiements et ses remboursements de sinistres. Dans « Cotisations et paiements », le gestionnaire suit tous les assurés et lance la détection des impayés, qui suspend les contrats actifs concernés.

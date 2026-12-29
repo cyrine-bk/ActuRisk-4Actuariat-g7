@@ -7,6 +7,7 @@ import {
   FileText,
   ClipboardList,
   Layers,
+  Wallet,
 } from 'lucide-react';
 
 export const auth = new Keycloak({
@@ -44,6 +45,8 @@ export function permissions() {
     activateContracts: manager,
     declareClaims: personal,
     approveClaims: manager,
+    payPremiums: personal,
+    detectOverdue: manager,
   };
 }
 
@@ -97,6 +100,12 @@ export function navigation(rights: ReturnType<typeof permissions>) {
           path: '/sinistres',
           title: personal ? 'Mes sinistres' : 'Gestion des sinistres',
           icon: ClipboardList,
+          allowed: insurance,
+        },
+        {
+          path: '/cotisations',
+          title: personal ? 'Mes cotisations' : 'Cotisations et paiements',
+          icon: Wallet,
           allowed: insurance,
         },
         { path: '/formules', title: "Formules d'assurance", icon: Layers, allowed: manageFormulas },

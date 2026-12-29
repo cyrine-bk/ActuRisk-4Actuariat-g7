@@ -55,6 +55,7 @@ import { Parameters } from './parameters';
 import { Evaluation } from './evaluation';
 import { Contracts } from './contracts';
 import { Claims, isPending } from './claims';
+import { Billing } from './billing';
 import { row, State } from './ui';
 
 function Dashboard() {
@@ -218,6 +219,7 @@ export function App() {
     '/evaluation': <Evaluation />,
     '/contrats': <Contracts />,
     '/sinistres': <Claims />,
+    '/cotisations': <Billing />,
     '/formules': <Formulas />,
   };
   const nav = (
